@@ -41,7 +41,8 @@ api.interceptors.response.use(
 export const authApi = {
   signup: (data) => api.post("/auth/signup", data),
   login: (data) => api.post("/auth/login", data),
-  demo: () => api.post("/auth/demo"),
+  // Long enough for a sleeping server to wake, but not for ever if it never does.
+  demo: () => api.post("/auth/demo", null, { timeout: 150_000 }),
   passkeyStart: () => api.post("/auth/passkey/start"),
   passkeyFinish: (requestId, credential) => api.post("/auth/passkey/finish", { requestId, credential }),
 };

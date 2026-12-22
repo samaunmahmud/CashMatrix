@@ -20,6 +20,8 @@ The API and database run on Render, the frontend on Vercel. Both deploy from thi
 
 Render's free PostgreSQL expires after 30 days unless upgraded, so the existing service's database may be worth keeping.
 
+If the database can't be reached when the API starts, the API runs on an empty in-memory one instead: "Try the demo" works, and sign-ups and logins answer 503 so nobody creates an account that would be lost. It tries the real database again on every start. The Docker image turns this on with `APP_DB_FALLBACK=memory`; set it to `off` to stop the API from starting without its database.
+
 ## 2. Frontend on Vercel
 
 Add New Project, import `samaunmahmud/CashMatrix`, then:

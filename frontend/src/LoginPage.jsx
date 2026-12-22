@@ -186,7 +186,7 @@ export default function LoginPage() {
             </button>
             <p className="auth-demo-hint muted" role="status">
               {openingDemo
-                ? "This can take up to a minute if the server has been asleep."
+                ? "This can take a couple of minutes if the server has been asleep."
                 : "No sign-up needed. Look around an example account with made-up data."}
             </p>
           </div>
