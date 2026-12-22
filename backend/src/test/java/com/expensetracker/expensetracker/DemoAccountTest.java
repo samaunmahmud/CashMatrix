@@ -4,11 +4,11 @@ import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -48,7 +48,7 @@ class DemoAccountTest {
                 .andExpect(jsonPath("$.fullName").value("Sam Carter"))
                 .andExpect(jsonPath("$.demo").value(true))
                 .andReturn().getResponse().getContentAsString();
-        token = json.readTree(body).get("token").asText();
+        token = json.readTree(body).get("token").asString();
     }
 
     @Test
@@ -150,7 +150,7 @@ class DemoAccountTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.demo").value(false))
                 .andReturn().getResponse().getContentAsString();
-        mvc.perform(post("/api/budgets").header("Authorization", "Bearer " + json.readTree(body).get("token").asText())
+        mvc.perform(post("/api/budgets").header("Authorization", "Bearer " + json.readTree(body).get("token").asString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"category\":\"Pets\",\"monthlyLimit\":50}"))
                 .andExpect(status().isCreated());
