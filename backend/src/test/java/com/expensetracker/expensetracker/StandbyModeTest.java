@@ -13,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Running without the real database: the demo opens, and nobody can make an account that would be lost. */
-@SpringBootTest(properties = {"app.standby=true", "spring.datasource.url=jdbc:h2:mem:standby-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
+@SpringBootTest(properties = {"app.standby=true", "spring.datasource.url=jdbc:h2:mem:standby-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa", "spring.datasource.password=",
+        "spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @AutoConfigureMockMvc
 class StandbyModeTest {
 
