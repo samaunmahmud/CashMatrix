@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -8,6 +8,16 @@ export const SESSION_EXPIRED_EVENT = "cashmatrix:session-expired";
 // Fired when the demo account tries to change something, so the app can explain that it is read-only.
 export const DEMO_BLOCKED_EVENT = "cashmatrix:demo-blocked";
 export const notifyDemoBlocked = () => window.dispatchEvent(new Event(DEMO_BLOCKED_EVENT));
+
+// The demo runs in the browser, so it opens at once and works when the server is asleep or down.
+const DEMO_TOKEN = "demo";
+
+async function demoAdapter(config) {
+  const { answer } = await import("./demo/server");
+  const response = { ...answer(config), headers: {}, config };
+  if (response.status < 400) return response;
+  throw new AxiosError(response.data.error, AxiosError.ERR_BAD_REQUEST, config, null, response);
+}
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -19,7 +29,9 @@ const isAuthCall = (config) => (config?.url ?? "").startsWith("/auth/");
 // Attach the JWT to every outgoing request automatically, if we have one
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
-  if (token && !isAuthCall(config)) {
+  if (token === DEMO_TOKEN && !isAuthCall(config)) {
+    config.adapter = demoAdapter;
+  } else if (token && !isAuthCall(config)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -41,8 +53,7 @@ api.interceptors.response.use(
 export const authApi = {
   signup: (data) => api.post("/auth/signup", data),
   login: (data) => api.post("/auth/login", data),
-  // Long enough for a sleeping server to wake, but not for ever if it never does.
-  demo: () => api.post("/auth/demo", null, { timeout: 150_000 }),
+  demo: () => ({ token: DEMO_TOKEN, email: "demo@cashmatrix.example", fullName: "Sam Carter", demo: true }),
   passkeyStart: () => api.post("/auth/passkey/start"),
   passkeyFinish: (requestId, credential) => api.post("/auth/passkey/finish", { requestId, credential }),
 };

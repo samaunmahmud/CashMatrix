@@ -1,0 +1,155 @@
+// The example account behind "Try the demo". Everything here is made up. The dates follow today, so
+// the demo always looks current, and each day's spending is drawn from the date itself, so a refresh
+// shows the same account. The API has an account much like it in DemoData.java.
+import { addDays, addMonths, parseISO, toISO } from "../dates";
+
+const CURRENT = 1;
+const SAVINGS = 2;
+const CARD = 3;
+const HISTORY_MONTHS = 24;
+
+const pad = (n) => String(n).padStart(2, "0");
+
+/** Numbers from 0 to 1 that depend only on the seed (mulberry32). */
+function randomFrom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Paid on the 28th, or the Friday before a weekend. */
+export function payday(month) {
+  let day = `${month}-28`;
+  while ([0, 6].includes(parseISO(day).getDay())) day = addDays(day, -1);
+  return day;
+}
+
+const MONTHLY = {
+  1: [[CURRENT, "Hartley Lettings Rent", 950, "Rent"], [SAVINGS, "Interest", -13.42, "Interest"]],
+  2: [[CURRENT, "PureGym Ltd", 24.99, "Health & fitness"]],
+  3: [[CURRENT, "Camden Council Tax", 142, "Bills"]],
+  5: [[CURRENT, "Octopus Energy", 82, "Bills"]],
+  8: [[CARD, "NETFLIX.COM", 10.99, "Entertainment"]],
+  10: [[CARD, "APPLE.COM/BILL", 2.99, "Entertainment"]],
+  12: [[CURRENT, "BT Broadband", 32.99, "Bills"]],
+  15: [[CARD, "Spotify AB", 12.99, "Entertainment"]],
+  18: [[CURRENT, "giffgaff", 12, "Bills"]],
+  20: [[CURRENT, "Thames Water", 38.5, "Bills"]],
+  22: [[CARD, "Disney Plus", 4.99, "Entertainment"]],
+};
+
+const WEEKDAYS = [1, 2, 3, 4, 5];
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+// [days, chance, account, shops, least, most, category]
+const EVERYDAY = [
+  [WEEKDAYS, 0.72, CURRENT, ["TfL Travel Charge"], 2.8, 8.4, "Transport"],
+  [WEEKDAYS, 0.34, CURRENT, ["Pret A Manger"], 3.6, 8.2, "Eating out"],
+  [EVERY_DAY, 0.16, CURRENT, ["Costa Coffee"], 3.1, 5.4, "Eating out"],
+  [[6], 1, CURRENT, ["Tesco Superstore", "Sainsbury's", "Aldi"], 46, 84, "Groceries"],
+  [[0, ...WEEKDAYS], 0.36, CURRENT, ["Tesco Express", "Sainsbury's Local", "Co-op", "Waitrose"], 4, 18.5, "Groceries"],
+  [[5, 6], 0.45, CARD, ["Dishoom", "Nando's", "Wagamama", "Franco Manca"], 14, 46, "Eating out"],
+  [[5], 0.4, CURRENT, ["The Crown Tavern"], 9, 27, "Eating out"],
+  [EVERY_DAY, 0.11, CARD, ["Deliveroo"], 15, 31, "Eating out"],
+  [EVERY_DAY, 0.05, CARD, ["Uber"], 7, 22, "Transport"],
+  [EVERY_DAY, 0.03, CARD, ["Trainline"], 18, 58, "Transport"],
+  [EVERY_DAY, 0.09, CARD, ["Amazon.co.uk"], 6, 58, "Shopping"],
+  [EVERY_DAY, 0.07, CARD, ["Uniqlo", "Boots", "John Lewis", "Waterstones"], 8, 64, "Shopping"],
+  [EVERY_DAY, 0.04, CARD, ["Odeon Cinemas"], 9, 24, "Entertainment"],
+];
+
+function entriesOn(iso) {
+  const date = parseISO(iso);
+  const random = randomFrom(Number(iso.replaceAll("-", "")));
+  const entries = [...(MONTHLY[date.getDate()] ?? [])];
+  if (iso === payday(iso.slice(0, 7))) entries.push([CURRENT, "Northway Digital Ltd Salary", -2650, "Income"]);
+  for (const [days, chance, account, shops, least, most, category] of EVERYDAY) {
+    // Always drawn, so one shop's luck doesn't change the next one's.
+    const [happens, which, howMuch] = [random(), random(), random()];
+    if (!days.includes(date.getDay()) || happens >= chance) continue;
+    const amount = Math.round((least + howMuch * (most - least)) * 100) / 100;
+    entries.push([account, shops[Math.floor(which * shops.length)], amount, category]);
+  }
+  return entries;
+}
+
+const DISPLAY = { "NETFLIX.COM": "Netflix", "APPLE.COM/BILL": "Apple", "Amazon.co.uk": "Amazon" };
+const displayName = (raw) => DISPLAY[raw] ?? raw.replace(/ Ltd\b/, "");
+const retailerName = (raw) => displayName(raw).replace(/ (Superstore|Express|Local)$/, "");
+
+function bill(id, title, amount, day, type = "PAYMENT") {
+  return { id, title, amount, day, type, recurrence: "MONTHLY" };
+}
+
+/** The whole account as it stands on a day. */
+export function buildAccount(today) {
+  const thisMonth = today.slice(0, 7);
+  const transactions = [];
+  for (let day = `${addMonths(thisMonth, -HISTORY_MONTHS)}-01`; day <= today; day = addDays(day, 1)) {
+    for (const [accountId, name, amount, category] of entriesOn(day)) {
+      transactions.push({
+        id: transactions.length + 1, accountId, name, merchant: displayName(name), retailer: retailerName(name), amount,
+        plaidCategory: category, userCategory: null, transactionDate: day, pending: false, note: null,
+      });
+    }
+  }
+  const updated = new Date(parseISO(today).getTime() + 7 * 3_600_000).toISOString();
+  const account = (id, name, officialName, type, subtype, mask, currentBalance, availableBalance) => ({
+    id, name, officialName, type, subtype, mask, currentBalance, availableBalance, currency: "GBP", balanceUpdatedAt: updated,
+  });
+
+  return {
+    today,
+    accounts: [
+      account(CURRENT, "Current Account", "Classic Current Account", "depository", "checking", "4821", 684.2, 684.2),
+      account(SAVINGS, "Easy Saver", "Easy Access Saver", "depository", "savings", "7730", 6250, 6250),
+      account(CARD, "Rewards Credit Card", "Rewards Credit Card", "credit", "credit card", "1194", 412.86, 2587.14),
+    ],
+    transactions,
+    events: [
+      bill(1, "Hartley Lettings rent", 950, 1),
+      bill(2, "PureGym", 24.99, 2, "SUBSCRIPTION"),
+      bill(3, "Camden Council Tax", 142, 3),
+      bill(4, "Octopus Energy", 82, 5),
+      { ...bill(5, "Netflix", 10.99, 8, "SUBSCRIPTION"), onCard: true },
+      bill(6, "BT Broadband", 32.99, 12, "SUBSCRIPTION"),
+      { ...bill(7, "Spotify", 12.99, 15, "SUBSCRIPTION"), onCard: true },
+      bill(8, "Submit meter reading", null, 25, "TASK"),
+      { id: 11, title: "Train tickets", amount: 86, date: addDays(today, 3), type: "PAYMENT", recurrence: "NONE" },
+      { id: 9, title: "Car insurance renewal", amount: 412, date: addDays(today, 16), type: "PAYMENT", recurrence: "NONE" },
+      { id: 10, title: "Book the car's MOT", amount: null, date: addDays(today, 9), type: "TASK", recurrence: "NONE" },
+    ],
+    income: { name: "Northway Digital Salary", amount: 2650 },
+    budgets: [["Groceries", 380], ["Eating out", 260], ["Transport", 150], ["Shopping", 160], ["Entertainment", 45]]
+      .map(([category, monthlyLimit], i) => ({ id: i + 1, category, monthlyLimit })),
+    goals: [
+      {
+        id: 1, name: "Holiday in Lisbon", emoji: "✈️", targetAmount: 1500, targetDate: `${addMonths(thisMonth, 6)}-01`,
+        saved: [270, 120, 120, 120, 120, 120], every: 120,
+      },
+      { id: 2, name: "Emergency fund", emoji: "🛟", targetAmount: 5000, targetDate: null, saved: [2000, 700, 500] },
+      { id: 3, name: "New laptop", emoji: "💻", targetAmount: 1200, targetDate: `${addMonths(thisMonth, 8)}-01`, saved: [300] },
+    ],
+  };
+}
+
+/** The dates from one day to another, both included, on which an event falls. */
+export function datesOf(event, from, to) {
+  if (event.recurrence === "NONE") return event.date >= from && event.date <= to ? [event.date] : [];
+  const dates = [];
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = addMonths(month, 1)) {
+    const date = `${month}-${pad(event.day)}`;
+    if (date >= from && date <= to) dates.push(date);
+  }
+  return dates;
+}
+
+export const lastDayOf = (month) => {
+  const [year, m] = month.split("-").map(Number);
+  return toISO(new Date(year, m, 0));
+};
+
+export { CARD, CURRENT };

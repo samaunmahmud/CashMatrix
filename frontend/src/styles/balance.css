@@ -1,19 +1,83 @@
-/* Safe to spend, and the balance day by day */
-.balance-amount { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.balance-short { color: var(--danger); }
-.balance-sub { margin-top: 2px; font-size: 0.875rem; }
-.balance-readout { display: flex; flex-wrap: wrap; gap: 2px 12px; min-height: 2.6em; align-content: end; margin: 18px 0 10px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.balance-chart { position: relative; height: 130px; margin-top: 18px; cursor: crosshair; touch-action: pan-y; }
-.balance-chart:focus-visible { outline: 0; box-shadow: var(--focus); border-radius: var(--radius-sm); }
-.balance-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.balance-line { fill: none; stroke: var(--chart-2); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.balance-area { fill: var(--chart-2); opacity: 0.12; }
-.balance-zero { stroke: var(--input-line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.balance-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 2px solid var(--surface); border-radius: 50%; background: var(--brand-ink); pointer-events: none; }
-.balance-dot-short { background: var(--danger); }
-.balance-payday { position: absolute; top: -16px; bottom: 0; border-left: 1px dashed var(--muted); pointer-events: none; }
-.balance-payday span { position: absolute; top: -2px; left: 4px; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.balance-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.75rem; }
-.balance-note { margin-top: 14px; font-size: 0.8125rem; }
-.balance .card-header { flex-wrap: wrap; gap: 2px 12px; }
-.balance .card-header .muted { font-size: 0.875rem; }
+/* The next five weeks as tiger stripes: white on jungle green, with the logo's amber eye for payday
+   and whatever is being looked at. Dark in both themes. */
+.ahead {
+  --amber: #ffb81c;
+  --stripe: #f4fbf7;
+  padding: clamp(20px, 3vw, 36px) clamp(18px, 3vw, 40px) 22px;
+  border-radius: 20px;
+  background: #012a1e;
+  color: var(--stripe);
+}
+.ahead h2 { font-size: 1rem; font-weight: 550; letter-spacing: 0; color: #a9cdbf; }
+.ahead-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px 48px; }
+.ahead-amount {
+  margin: 4px 0 6px -0.03em;
+  font-family: "Archivo Variable", sans-serif;
+  font-size: clamp(2.9rem, 8.2vw, 6.25rem);
+  font-weight: 850;
+  font-stretch: 125%;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.ahead-sub { font-size: 0.9375rem; color: #c6ded4; }
+.ahead-short { color: #ff9d8f; }
+
+.afford { width: min(100%, 290px); }
+.afford label { display: block; font-size: 1rem; font-weight: 550; color: #a9cdbf; }
+.afford input {
+  width: 100%;
+  padding: 2px 0 6px;
+  border: 0;
+  border-bottom: 3px solid #4d8571;
+  border-radius: 0;
+  background: none;
+  color: var(--stripe);
+  font-family: "Archivo Variable", sans-serif;
+  font-size: 2rem;
+  font-weight: 750;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+}
+.afford input::placeholder { color: #6fa38f; opacity: 1; }
+.afford input:focus { outline: none; box-shadow: none; border-color: var(--amber); }
+.afford p { min-height: 3.2em; margin-top: 10px; font-size: 0.875rem; color: #c6ded4; }
+.afford strong { display: block; font-size: 1rem; color: var(--stripe); }
+.afford-yes strong { color: #7fe6b5; }
+.afford-wait strong { color: var(--amber); }
+.afford-no strong { color: #ff9d8f; }
+
+.ahead-readout { display: flex; flex-wrap: wrap; align-content: flex-end; gap: 0 14px; min-height: 1.5em; margin-top: 18px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: #c6ded4; }
+.ahead-readout strong { color: var(--stripe); }
+
+.stripes { position: relative; display: flex; height: clamp(190px, 26vw, 300px); margin-top: 10px; cursor: crosshair; touch-action: pan-y; border-radius: 6px; }
+.ahead .stripes:focus-visible { box-shadow: 0 0 0 3px #012a1e, 0 0 0 6px var(--amber); }
+.stripe-day { position: relative; flex: 1; }
+.stripe { position: absolute; left: -9%; width: 118%; min-height: 2px; overflow: visible; fill: var(--stripe); transition: height 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), top 0.45s, bottom 0.45s; }
+.stripe-below { fill: #ff7a68; transform: scaleY(-1); }
+.stripe-was { fill: #1d5a46; }
+.stripe-payday .stripe-now { fill: var(--amber); }
+.stripe-name { position: absolute; left: 50%; z-index: 1; padding: 0 0 6px 8px; border-left: 2px solid #4d8571; color: #c6ded4; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.stripe-name-left { left: auto; right: 50%; padding: 0 8px 6px 0; border: 0; border-right: 2px solid #4d8571; }
+.stripe-picked .stripe-now { fill: var(--amber); }
+.stripe-picked .stripe-below { fill: #ffb3a7; }
+.stripes-zero { position: absolute; left: 0; right: 0; height: 2px; background: #4d8571; }
+
+.stripes-dates { position: relative; display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.8125rem; color: #a9cdbf; }
+.stripes-payday { position: absolute; transform: translateX(-50%); color: var(--amber); font-weight: 650; }
+
+.ahead-totals { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 26px 0 0; padding-top: 18px; border-top: 1px solid #1d5a46; }
+.ahead-totals dt { font-size: 0.8125rem; color: #a9cdbf; }
+.ahead-totals dd { margin: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ahead-note { max-width: 78ch; margin-top: 16px; font-size: 0.8125rem; color: #a9cdbf; }
+
+.ahead-loading { min-height: 520px; border-radius: 20px; }
+
+@media (max-width: 720px) {
+  /* Edge to edge on a phone, where every pixel of width is a day. */
+  .ahead { margin: 0 -16px; border-radius: 0; }
+  .afford { width: 100%; }
+  .stripe-name { display: none; }
+  .afford p { min-height: 2.6em; }
+  .stripe { left: -4%; width: 108%; }
+}
