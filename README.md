@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://cashmatrix-teal.vercel.app"><strong>Try the live demo →</strong></a><br>
   <sub>No sign-up needed: press "Try the demo" to look around an account with made-up data.<br>
-  The free server sleeps when idle, so the first visit can take up to a minute.</sub>
+  The demo runs in your browser, so it opens at once. A real account uses the API, whose free server sleeps when idle.</sub>
 </p>
 
 <p align="center">
@@ -41,9 +41,10 @@
 - **Bank connections** through Plaid (UK banks by default), with up to two years of history on the first import and a background sync every four hours
 - **A clear picture of your money**: balance after card debt, spending by category or retailer, and month-by-month trends compared with last month
 - **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
-- **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending
+- **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending, built in the browser
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
-- **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws your balance day by day so you can see a tight week coming
+- **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
+- **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
@@ -58,6 +59,11 @@
 - **Dark mode** that follows your device, or pick light or dark in Settings
 
 ## Screenshots
+
+### Can I afford it?
+£900 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
+
+<img src="docs/screenshots/can-i-afford-it.png" alt="Typing £900 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
 
 ### Accounts and statements
 Every account has a searchable statement grouped by day, with money in / money out filters and pending labels.
@@ -119,6 +125,7 @@ flowchart LR
 
 - The **React** frontend talks to a stateless **Spring Boot** REST API using JWTs (or passkeys to sign in).
 - The API links banks through **Plaid**, stores accounts and transactions in **PostgreSQL**, and never sends the Plaid access token to the browser.
+- **The demo** answers the same requests in the browser ([`frontend/src/demo`](frontend/src/demo)), so it needs no server. The trade-off is that its sums are written twice, once in Java and once in JavaScript; tests check the demo's reports against its own transactions.
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
 
 ## Tech stack
@@ -131,7 +138,7 @@ flowchart LR
 | Banking | Plaid (Link, transactions, balances) |
 | Notifications | Spring Mail, Web Push with VAPID |
 | Frontend | React 19, Vite, React Router, Axios, `react-plaid-link` |
-| Design | Hand-written CSS with design tokens, Inter font, PWA manifest and service worker |
+| Design | Hand-written CSS with design tokens, Inter and Archivo fonts, PWA manifest and service worker |
 | Deployment | Docker, Render (API and database), Vercel (frontend) |
 
 ## Project structure
