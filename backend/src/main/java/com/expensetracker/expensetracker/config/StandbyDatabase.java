@@ -34,7 +34,10 @@ public final class StandbyDatabase {
                 ACTIVE, "true",
                 "spring.datasource.url", "jdbc:h2:mem:standby;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
                 "spring.datasource.username", "sa",
-                "spring.datasource.password", "");
+                "spring.datasource.password", "",
+                // The migrations are written for PostgreSQL; here Hibernate builds the tables.
+                "spring.flyway.enabled", "false",
+                "spring.jpa.hibernate.ddl-auto", "create");
     }
 
     // Two tries: a sleeping free server is slow to make its first connection.

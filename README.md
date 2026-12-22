@@ -126,6 +126,7 @@ flowchart LR
 - The **React** frontend talks to a stateless **Spring Boot** REST API using JWTs (or passkeys to sign in).
 - The API links banks through **Plaid**, stores accounts and transactions in **PostgreSQL**, and never sends the Plaid access token to the browser.
 - **The demo** answers the same requests in the browser ([`frontend/src/demo`](frontend/src/demo)), so it needs no server. The trade-off is that its sums are written twice, once in Java and once in JavaScript; tests check the demo's reports against its own transactions.
+- **Database changes** are numbered SQL files in [`backend/src/main/resources/db/migration`](backend/src/main/resources/db/migration), run by Flyway when the API starts. Hibernate only checks that the tables match the code, and the API doesn't start if they don't. To change a table, add the next `V<n>__what_changes.sql`; never edit one that has been released.
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
 
 ## Tech stack
@@ -134,7 +135,7 @@ flowchart LR
 |---|---|
 | Backend | Java 17, Spring Boot 3.3, Spring Security, Spring Data JPA, WebFlux client |
 | Auth | JWT, BCrypt, passkeys (Yubico `webauthn-server-core`) |
-| Data | PostgreSQL (H2 for tests) |
+| Data | PostgreSQL, Flyway migrations (tests run on H2 and on PostgreSQL) |
 | Banking | Plaid (Link, transactions, balances) |
 | Notifications | Spring Mail, Web Push with VAPID |
 | Frontend | React 19, Vite, React Router, Axios, `react-plaid-link` |
@@ -188,7 +189,7 @@ cd backend && ./mvnw test                  # 140+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
-GitHub Actions runs both on every push and pull request.
+GitHub Actions runs both on every push and pull request, and runs the backend tests a second time on a real PostgreSQL built by the migrations. There it also starts the app on a database made by an early version and checks that it ends up the same as a new one, with its data kept.
 
 ## Deploying
 
