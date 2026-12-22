@@ -37,7 +37,7 @@ export default function DashboardPage() {
   const [upcoming, setUpcoming] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
-  const [balanceAhead, setBalanceAhead] = useState(null);
+  const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -75,7 +75,7 @@ export default function DashboardPage() {
       .catch(() => {});
     insightsApi.balance()
       .then((res) => active && setBalanceAhead(res.data || null)) // empty when there is no balance to start from
-      .catch(() => {});
+      .catch(() => active && setBalanceAhead(null));
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
       .catch(() => {});
@@ -199,38 +199,61 @@ export default function DashboardPage() {
         />
       </header>
 
-      <section className="hero" aria-label="Summary">
-        <div className="hero-main">
-          {totalBalance != null ? (
-            <>
-              <p className="hero-label">{cards.length > 0 ? "Your money after card balances" : "Total in your accounts"}</p>
-              <p className="hero-amount">{formatMoney(totalBalance, currency)}</p>
-              {cards.length > 0 && (
-                <p className="hero-breakdown">
-                  {formatMoney(cashTotal, currency)} in accounts, less {formatMoney(owedOnCards, currency)} owed on{" "}
-                  {cards.length === 1 ? "your card" : "your cards"}
-                </p>
-              )}
-            </>
-          ) : connected ? (
-            <p className="hero-label">Here's where your money went.</p>
-          ) : (
-            <p className="hero-label">Link a bank to see your balances and spending.</p>
-          )}
-        </div>
-        {transactions.length > 0 && (
-          <dl className="hero-stats">
+      {balanceAhead ? (
+        <BalanceAhead forecast={balanceAhead}>
+          <dl className="ahead-totals">
+            {totalBalance != null && (
+              <div>
+                <dt>{cards.length > 0 ? "All accounts, less cards" : "All accounts"}</dt>
+                <dd>{formatMoney(totalBalance, currency)}</dd>
+              </div>
+            )}
             <div>
-              <dt>Spent · 90 days</dt>
+              <dt>Spent in 90 days</dt>
               <dd>{formatMoney(totalSpent, currency)}</dd>
             </div>
             <div>
-              <dt>Money in · 90 days</dt>
-              <dd className="hero-in">{formatMoney(moneyIn, currency)}</dd>
+              <dt>Money in, 90 days</dt>
+              <dd>{formatMoney(moneyIn, currency)}</dd>
             </div>
           </dl>
-        )}
-      </section>
+        </BalanceAhead>
+      ) : balanceAhead === undefined ? (
+        <div className="skeleton ahead-loading" aria-busy="true" />
+      ) : (
+        <section className="hero" aria-label="Summary">
+          <div className="hero-main">
+            {totalBalance != null ? (
+              <>
+                <p className="hero-label">{cards.length > 0 ? "Your money after card balances" : "Total in your accounts"}</p>
+                <p className="hero-amount">{formatMoney(totalBalance, currency)}</p>
+                {cards.length > 0 && (
+                  <p className="hero-breakdown">
+                    {formatMoney(cashTotal, currency)} in accounts, less {formatMoney(owedOnCards, currency)} owed on{" "}
+                    {cards.length === 1 ? "your card" : "your cards"}
+                  </p>
+                )}
+              </>
+            ) : connected ? (
+              <p className="hero-label">Here's where your money went.</p>
+            ) : (
+              <p className="hero-label">Link a bank to see your balances and spending.</p>
+            )}
+          </div>
+          {transactions.length > 0 && (
+            <dl className="hero-stats">
+              <div>
+                <dt>Spent · 90 days</dt>
+                <dd>{formatMoney(totalSpent, currency)}</dd>
+              </div>
+              <div>
+                <dt>Money in · 90 days</dt>
+                <dd className="hero-in">{formatMoney(moneyIn, currency)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      )}
 
       <section className="accounts" aria-labelledby="accounts-title">
         <div className="section-head">
@@ -266,8 +289,6 @@ export default function DashboardPage() {
 
       <div className="home-grid">
         <div className="home-main">
-          {balanceAhead && <BalanceAhead forecast={balanceAhead} />}
-
           {connected && insights?.months.length > 0 && (
             <section className="card" aria-labelledby="trend-title">
               <div className="card-header">
