@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.config;
 
+import com.expensetracker.expensetracker.security.LoginAttempts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -56,6 +57,13 @@ public class GlobalExceptionHandler {
         Map<String, String> body = new HashMap<>();
         body.put("error", ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
+    @ExceptionHandler(LoginAttempts.TooManyTriesException.class)
+    public ResponseEntity<Map<String, String>> handleTooManyTries(LoginAttempts.TooManyTriesException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.seconds()))
+                .body(Map.of("error", ex.getMessage()));
     }
 
     // Malformed input from the client (bad date, unknown enum value, broken JSON,
