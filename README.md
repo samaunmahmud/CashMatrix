@@ -43,6 +43,7 @@
 - **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
 - **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
+- **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws your balance day by day so you can see a tight week coming
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there

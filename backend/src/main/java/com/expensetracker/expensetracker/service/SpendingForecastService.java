@@ -47,24 +47,8 @@ public class SpendingForecastService {
                 accounts, thisMonth.minusMonths(PACE_MONTHS).atDay(1), today);
         if (transactions.isEmpty()) return null;
 
-        List<CalendarEvent> bills = eventRepository.findByUserOrderByNextDueDateAsc(user).stream()
-                .filter(e -> e.getType() == EventType.PAYMENT || e.getType() == EventType.SUBSCRIPTION)
-                .filter(e -> e.getAmount() != null && e.getAmount().signum() > 0 && e.isActive())
-                .toList();
-        Set<String> billWords = bills.stream()
-                .flatMap(e -> BillMatcher.words(e.getTitle()).stream())
-                .collect(Collectors.toSet());
-        Set<BigDecimal> billAmounts = bills.stream()
-                .map(e -> e.getAmount().stripTrailingZeros())
-                .collect(Collectors.toSet());
-
-        LocalDate historyStart = transactions.stream().map(Transaction::getTransactionDate).min(LocalDate::compareTo).orElseThrow();
-        List<Transaction> everyday = transactions.stream()
-                .filter(Spending::isSpending)
-                .filter(tx -> !isBill(tx, billWords, billAmounts))
-                .toList();
-
-        BigDecimal perDay = usualPace(everyday, thisMonth, historyStart, today);
+        List<CalendarEvent> bills = bills(user);
+        BigDecimal perDay = everydayPerDay(transactions, bills, today);
         if (perDay == null) return null;
 
         BigDecimal spentSoFar = Spending.total(transactions.stream()
@@ -77,11 +61,7 @@ public class SpendingForecastService {
         BigDecimal billsToCome = BigDecimal.ZERO;
         int billCount = 0;
         for (CalendarEvent bill : bills) {
-            LocalDate from = bill.getNextDueDate().isAfter(tomorrow) ? bill.getNextDueDate() : tomorrow;
-            if (from.isAfter(monthEnd)) continue;
-            List<LocalDate> due = bill.getRecurrence().isRecurring()
-                    ? bill.getRecurrence().occurrencesBetween(bill.getStartDate(), from, monthEnd)
-                    : (bill.getNextDueDate().isBefore(from) ? List.of() : List.of(bill.getNextDueDate()));
+            List<LocalDate> due = dueDates(bill, tomorrow, monthEnd);
             billsToCome = billsToCome.add(bill.getAmount().multiply(BigDecimal.valueOf(due.size())));
             billCount += due.size();
         }
@@ -91,6 +71,43 @@ public class SpendingForecastService {
         BigDecimal total = spentSoFar.add(billsToCome).add(everydayToCome).setScale(2, RoundingMode.HALF_UP);
         return new Forecast(total, spentSoFar, billsToCome, billCount,
                 everydayToCome.setScale(2, RoundingMode.HALF_UP), perDay, daysLeft, monthEnd);
+    }
+
+    /** The payments and subscriptions on the user's calendar that have an amount and aren't finished. */
+    List<CalendarEvent> bills(User user) {
+        return eventRepository.findByUserOrderByNextDueDateAsc(user).stream()
+                .filter(e -> e.getType() == EventType.PAYMENT || e.getType() == EventType.SUBSCRIPTION)
+                .filter(e -> e.getAmount() != null && e.getAmount().signum() > 0 && e.isActive())
+                .toList();
+    }
+
+    /** The days in [from, to] on which a bill still has to be paid. */
+    static List<LocalDate> dueDates(CalendarEvent bill, LocalDate from, LocalDate to) {
+        LocalDate first = bill.getNextDueDate().isAfter(from) ? bill.getNextDueDate() : from;
+        if (first.isAfter(to)) return List.of();
+        if (bill.getRecurrence().isRecurring()) return bill.getRecurrence().occurrencesBetween(bill.getStartDate(), first, to);
+        return bill.getNextDueDate().isBefore(from) ? List.of() : List.of(bill.getNextDueDate());
+    }
+
+    /**
+     * Usual spending per day on everything that isn't one of these bills, or null without enough history.
+     *
+     * @param transactions from the start of the month {@value #PACE_MONTHS} months back up to today
+     */
+    static BigDecimal everydayPerDay(List<Transaction> transactions, List<CalendarEvent> bills, LocalDate today) {
+        if (transactions.isEmpty()) return null;
+        Set<String> billWords = bills.stream()
+                .flatMap(e -> BillMatcher.words(e.getTitle()).stream())
+                .collect(Collectors.toSet());
+        Set<BigDecimal> billAmounts = bills.stream()
+                .map(e -> e.getAmount().stripTrailingZeros())
+                .collect(Collectors.toSet());
+        LocalDate historyStart = transactions.stream().map(Transaction::getTransactionDate).min(LocalDate::compareTo).orElseThrow();
+        List<Transaction> everyday = transactions.stream()
+                .filter(Spending::isSpending)
+                .filter(tx -> !isBill(tx, billWords, billAmounts))
+                .toList();
+        return usualPace(everyday, YearMonth.from(today), historyStart, today);
     }
 
     /**

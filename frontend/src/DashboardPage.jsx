@@ -6,6 +6,7 @@ import { categoryOf, knownCategories } from "./categories";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
+import BalanceAhead from "./components/BalanceAhead";
 import BudgetsGlance from "./components/BudgetsGlance";
 import EventDialog from "./components/EventDialog";
 import GoalsGlance from "./components/GoalsGlance";
@@ -36,6 +37,7 @@ export default function DashboardPage() {
   const [upcoming, setUpcoming] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
+  const [balanceAhead, setBalanceAhead] = useState(null);
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -70,6 +72,9 @@ export default function DashboardPage() {
       .catch(() => {});
     insightsApi.get(6)
       .then((res) => active && setInsights(res.data))
+      .catch(() => {});
+    insightsApi.balance()
+      .then((res) => active && setBalanceAhead(res.data || null)) // empty when there is no balance to start from
       .catch(() => {});
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
@@ -261,6 +266,8 @@ export default function DashboardPage() {
 
       <div className="home-grid">
         <div className="home-main">
+          {balanceAhead && <BalanceAhead forecast={balanceAhead} />}
+
           {connected && insights?.months.length > 0 && (
             <section className="card" aria-labelledby="trend-title">
               <div className="card-header">
