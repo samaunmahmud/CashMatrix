@@ -61,9 +61,9 @@
 ## Screenshots
 
 ### Can I afford it?
-£900 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
+£800 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
 
-<img src="docs/screenshots/can-i-afford-it.png" alt="Typing £900 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
+<img src="docs/screenshots/can-i-afford-it.png" alt="Typing £800 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
 
 ### Accounts and statements
 Every account has a searchable statement grouped by day, with money in / money out filters and pending labels.
