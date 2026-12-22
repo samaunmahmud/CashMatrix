@@ -197,7 +197,8 @@ The API and database go on Render (`render.yaml`) and the frontend on Vercel (`f
 ## Security notes
 
 - Passwords are hashed with BCrypt; sessions use JWTs that expire after a day, and a stale token can never block logging in.
-- Plaid access tokens stay on the server. The API only accepts browser requests from the app's own address.
+- Ten password tries per email address in 15 minutes, counted before the password is checked so parallel guesses can't slip through. The answer is the same whether or not the account exists. A stranger could use up someone's tries; a passkey still signs them in.
+- Plaid access tokens are encrypted in the database (AES-256-GCM) and stay on the server. The API only accepts browser requests from the app's own address.
 - Push notifications are only sent to real browser push services, and passkey challenges expire after five minutes.
 - Secrets come from environment variables; none are stored in the repository.
 

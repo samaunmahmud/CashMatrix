@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.service;
 
+import com.expensetracker.expensetracker.security.LoginAttempts;
 import com.expensetracker.expensetracker.config.DemoProperties;
 import com.expensetracker.expensetracker.dto.AuthResponse;
 import com.expensetracker.expensetracker.dto.LoginRequest;
@@ -24,6 +25,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final DemoProperties demo;
+    private final LoginAttempts attempts;
 
     public AuthResponse signup(SignupRequest request) {
         // The demo account's address is reserved even before the demo has first been opened.
@@ -43,6 +45,7 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        attempts.start(request.getEmail());
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
@@ -53,6 +56,7 @@ public class AuthService {
             // handler, which would otherwise return an empty 403 response.
             throw new IllegalArgumentException("Invalid email or password");
         }
+        attempts.succeeded(request.getEmail());
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new IllegalStateException("User not found after authentication"));
