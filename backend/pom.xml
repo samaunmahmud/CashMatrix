@@ -130,6 +130,11 @@
             <artifactId>webauthn-server-core</artifactId>
             <version>2.7.0</version>
         </dependency>
+        <!-- Its methods declare an exception from Jackson 2, which Spring Boot no longer brings in -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+        </dependency>
 
         <!-- Testing -->
         <dependency>
