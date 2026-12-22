@@ -23,7 +23,7 @@
   text-decoration: none;
   border-radius: 8px;
 }
-.brand-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
+.brand-name { font-family: "Archivo Variable", sans-serif; font-size: 1.125rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; }
 
 .shell-nav { display: flex; gap: 2px; }
 .nav-group { display: contents; }
@@ -107,14 +107,12 @@
     display: block;
     padding: 0 12px 6px;
     color: rgba(255, 255, 255, 0.45);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
   .nav-link.nav-link-wide { display: flex; }
   .nav-link { padding: 9px 12px; }
-  .nav-link.active { box-shadow: inset 3px 0 0 #5fd0a3; }
+  .nav-link.active { background: #ffb81c; color: #012a1e; font-weight: 700; }
   /* In a list the count reads better at the end of the row than on the icon. */
   .nav-badge { display: none; }
   .nav-count {

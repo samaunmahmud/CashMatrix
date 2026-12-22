@@ -12,15 +12,20 @@
   justify-content: space-between;
   gap: 40px;
   padding: 40px 48px;
-  background:
-    radial-gradient(90% 60% at 100% 0%, rgba(95, 208, 163, 0.2) 0%, transparent 60%),
-    linear-gradient(170deg, var(--brand) 0%, var(--sidebar-bg) 100%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #012a1e;
   color: #fff;
 }
 .auth-brand { display: flex; align-items: center; gap: 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
 .auth-crest { display: flex; margin: 0 0 28px -8px; }
 .auth-crest svg { width: clamp(180px, 22vw, 260px); height: auto; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.35)); }
-.auth-pitch h1 { max-width: 16ch; font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.03em; }
+.auth-pitch h1 { max-width: 13ch; font-size: clamp(2.25rem, 3.9vw, 3.75rem); font-weight: 850; font-stretch: 118%; line-height: 0.98; letter-spacing: -0.045em; }
+/* Hanging from the top edge, so the words below stay on plain green. */
+.auth-stripes { position: absolute; inset: 0 0 auto; z-index: -1; display: flex; align-items: flex-start; height: 46%; }
+.auth-stripes svg { flex: 1; min-width: 0; margin: 0 -0.4%; fill: #0b4735; transform: scaleY(-1); }
+.auth-stripes svg:nth-child(13) { fill: #ffb81c; }
 .auth-points { display: flex; flex-direction: column; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
 .auth-points li { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, 0.86); }
 .auth-points svg {
@@ -88,3 +93,6 @@
 .auth-demo { margin-top: 16px; }
 .auth-demo-button { width: 100%; min-height: 44px; }
 .auth-demo-hint { margin-top: 8px; text-align: center; font-size: 0.8125rem; }
+.btn.auth-demo-button, .btn.auth-demo-button:hover:not(:disabled) { background: #ffb81c; border-color: #ffb81c; color: #012a1e; font-weight: 700; }
+.btn.auth-demo-button:hover:not(:disabled) { background: #ffa800; border-color: #ffa800; }
+@media (max-width: 860px) { .auth-pitch h1 { font-size: 1.75rem; } .auth-stripes { height: 70%; } }

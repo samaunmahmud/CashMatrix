@@ -73,7 +73,7 @@
 
 .account-balance { display: flex; flex-direction: column; margin-top: 16px; }
 .account-balance-caption { font-size: 0.75rem; font-weight: 500; color: var(--muted); }
-.account-balance-amount { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.account-balance-amount { font-family: "Archivo Variable", sans-serif; font-size: 1.75rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.035em; line-height: 1.2; }
 .account-secondary { margin-top: 2px; font-size: 0.8125rem; color: var(--muted); }
 .account-secondary strong { color: var(--text); font-weight: 600; }
 

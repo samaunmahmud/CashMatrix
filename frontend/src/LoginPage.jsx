@@ -6,7 +6,11 @@ import { CheckIcon, FingerprintIcon } from "./components/Icons";
 import TigerCrest from "./components/TigerCrest";
 import TigerLogo from "./components/TigerLogo";
 import { passkeysSupported, signInWithPasskey, wasCancelled } from "./passkeys";
+import { stripeShape } from "./balanceAhead";
 import "./styles/auth.css";
+
+// A month of a balance running down to payday, twice: the picture the app draws of your own money.
+const STRIPE_HEIGHTS = [96, 90, 86, 71, 66, 60, 57, 44, 39, 35, 28, 24, 100, 95, 88, 70, 64];
 
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
@@ -17,7 +21,6 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [openingDemo, setOpeningDemo] = useState(false);
 
   const { user, login, sessionExpired } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -43,20 +46,9 @@ export default function LoginPage() {
     }
   };
 
-  const openDemo = async () => {
-    setError("");
-    setLoading(true);
-    setOpeningDemo(true);
-    try {
-      const response = await authApi.demo();
-      login(response.data);
-      navigate("/dashboard");
-    } catch (err) {
-      setError(err.response?.data?.error || "Couldn't open the demo just now. Please try again.");
-    } finally {
-      setLoading(false);
-      setOpeningDemo(false);
-    }
+  const openDemo = () => {
+    login(authApi.demo());
+    navigate("/dashboard");
   };
 
   const handleSubmit = async (e) => {
@@ -87,18 +79,23 @@ export default function LoginPage() {
   return (
     <div className="auth">
       <aside className="auth-aside">
+        <div className="auth-stripes" aria-hidden="true">
+          {STRIPE_HEIGHTS.map((height, i) => (
+            <svg key={i} viewBox="0 0 100 100" preserveAspectRatio="none" style={{ height: `${height}%` }}><path d={stripeShape(i)} /></svg>
+          ))}
+        </div>
         <div className="auth-brand">
           <TigerLogo size={32} />
           <span>CashMatrix</span>
         </div>
         <div className="auth-pitch">
           <div className="auth-crest">
-            <TigerCrest size={240} title="CashMatrix tiger logo" />
+            <TigerCrest size={200} title="CashMatrix tiger logo" />
           </div>
-          <h1>All your money, bills and dates in one place.</h1>
+          <h1>Know what you can spend before payday.</h1>
           <ul className="auth-points">
-            <li><CheckIcon size={18} /> See every account and card balance together</li>
-            <li><CheckIcon size={18} /> Budgets, savings goals and a monthly summary</li>
+            <li><CheckIcon size={18} /> Type a price and see if you can afford it</li>
+            <li><CheckIcon size={18} /> Every account, budget and goal together</li>
             <li><CheckIcon size={18} /> Reminders before bills and subscriptions are due</li>
           </ul>
         </div>
@@ -181,13 +178,11 @@ export default function LoginPage() {
           )}
 
           <div className="auth-demo">
-            <button type="button" className="btn btn-outline auth-demo-button" onClick={openDemo} disabled={loading}>
-              {openingDemo ? "Opening the demo…" : "Try the demo"}
+            <button type="button" className="btn auth-demo-button" onClick={openDemo}>
+              Try the demo
             </button>
-            <p className="auth-demo-hint muted" role="status">
-              {openingDemo
-                ? "This can take a couple of minutes if the server has been asleep."
-                : "No sign-up needed. Look around an example account with made-up data."}
+            <p className="auth-demo-hint muted">
+              No sign-up needed. Look around an example account with made-up data.
             </p>
           </div>
 
