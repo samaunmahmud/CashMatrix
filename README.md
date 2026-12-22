@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="Java 17" src="https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="Spring Boot 3.3" src="https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring Boot 3.5" src="https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
@@ -133,7 +133,7 @@ flowchart LR
 
 | Area | Technology |
 |---|---|
-| Backend | Java 17, Spring Boot 3.3, Spring Security, Spring Data JPA, WebFlux client |
+| Backend | Java 17, Spring Boot 3.5, Spring Security, Spring Data JPA, WebFlux client |
 | Auth | JWT, BCrypt, passkeys (Yubico `webauthn-server-core`) |
 | Data | PostgreSQL, Flyway migrations (tests run on H2 and on PostgreSQL) |
 | Banking | Plaid (Link, transactions, balances) |
