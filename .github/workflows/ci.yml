@@ -43,3 +43,26 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  demo-without-database:
+    name: Docker image opens the demo without a database
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t cashmatrix-api backend
+      - name: Start it with a database that doesn't exist, then open the demo
+        run: |
+          docker run -d --name api -p 8080:8080 \
+            -e DB_HOST=db.invalid -e DB_NAME=none -e DB_USERNAME=none -e DB_PASSWORD=none \
+            -e JWT_SECRET=ci-only-secret-ci-only-secret-ci-only-secret-1234 \
+            -e PLAID_CLIENT_ID=ci -e PLAID_SECRET=ci cashmatrix-api
+          for i in $(seq 1 60); do
+            code=$(curl -s -o demo.json -w '%{http_code}' -X POST localhost:8080/api/auth/demo || true)
+            [ "$code" = 200 ] && break
+            sleep 2
+          done
+          [ "$code" = 200 ] || { docker logs api; exit 1; }
+          token=$(jq -r .token demo.json)
+          test "$(curl -s -H "Authorization: Bearer $token" localhost:8080/api/accounts | jq length)" = 3
+          passkey=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/auth/passkey/start)
+          test "$passkey" = 503

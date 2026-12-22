@@ -51,6 +51,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
+    @ExceptionHandler(AccountsGate.AccountsUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleAccountsUnavailable(AccountsGate.AccountsUnavailableException ex) {
+        Map<String, String> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
     // Malformed input from the client (bad date, unknown enum value, broken JSON,
     // missing query parameter) is the caller's mistake, not a server error.
     @ExceptionHandler({

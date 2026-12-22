@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.controller;
 
+import com.expensetracker.expensetracker.config.AccountsGate;
 import com.expensetracker.expensetracker.dto.AuthResponse;
 import com.expensetracker.expensetracker.dto.PasskeyFinishRequest;
 import com.expensetracker.expensetracker.dto.PasskeyResponse;
@@ -19,6 +20,7 @@ import java.util.Map;
 public class PasskeyController {
 
     private final PasskeyService passkeyService;
+    private final AccountsGate accounts;
 
     /** Step 1 of adding a passkey: options for navigator.credentials.create(). */
     @PostMapping("/api/passkeys/register/start")
@@ -49,6 +51,7 @@ public class PasskeyController {
     /** Step 1 of logging in with a passkey: options for navigator.credentials.get(). No login needed. */
     @PostMapping("/api/auth/passkey/start")
     public Map<String, Object> startLogin() {
+        accounts.check();
         return passkeyService.startLogin();
     }
 

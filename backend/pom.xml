@@ -132,11 +132,11 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- In-memory database so tests run without a local PostgreSQL -->
+        <!-- In-memory database: for the tests, and for the demo when PostgreSQL can't be reached (StandbyDatabase) -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 

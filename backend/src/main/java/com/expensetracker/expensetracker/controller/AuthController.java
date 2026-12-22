@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.controller;
 
+import com.expensetracker.expensetracker.config.AccountsGate;
 import com.expensetracker.expensetracker.dto.AuthResponse;
 import com.expensetracker.expensetracker.dto.LoginRequest;
 import com.expensetracker.expensetracker.dto.SignupRequest;
@@ -17,14 +18,17 @@ public class AuthController {
 
     private final AuthService authService;
     private final DemoAccountService demoAccountService;
+    private final AccountsGate accounts;
 
     @PostMapping("/signup")
     public ResponseEntity<AuthResponse> signup(@Valid @RequestBody SignupRequest request) {
+        accounts.check();
         return ResponseEntity.ok(authService.signup(request));
     }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        accounts.check();
         return ResponseEntity.ok(authService.login(request));
     }
 
