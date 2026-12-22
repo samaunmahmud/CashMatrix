@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.service;
 
+import com.expensetracker.expensetracker.security.TokenCipher;
 import com.expensetracker.expensetracker.model.BankAccount;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
@@ -40,6 +41,11 @@ public class BankAccountService {
                 bankAccount.setOfficialName((String) account.get("official_name"));
                 bankAccount.setType(account.get("type") != null ? account.get("type").toString() : null);
                 bankAccount.setSubtype(account.get("subtype") != null ? account.get("subtype").toString() : null);
+            }
+            // The stored token can't be read any more (its key was changed), so take the one just issued.
+            if (TokenCipher.isEncrypted(bankAccount.getPlaidAccessToken())) {
+                bankAccount.setPlaidAccessToken(accessToken);
+                bankAccount.setPlaidItemId(itemId);
             }
             applyBalances(bankAccount, account);
             bankAccountRepository.save(bankAccount);

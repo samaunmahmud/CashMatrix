@@ -39,6 +39,7 @@ Add New Project, import `samaunmahmud/CashMatrix`, then:
 
 | Feature | Variables (Render) |
 |---|---|
+| A separate key for the stored bank tokens | `APP_TOKEN_KEY`, a long random text. Without it the key comes from `JWT_SECRET` |
 | Email reminders | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `APP_MAIL_FROM` |
 | Phone and desktop push | `APP_PUSH_PUBLIC_KEY`, `APP_PUSH_PRIVATE_KEY`, `APP_PUSH_SUBJECT` (make keys with `npx web-push generate-vapid-keys`) |
 | More frontend addresses | `APP_CORS_EXTRA_ORIGINS`, comma separated |
@@ -47,3 +48,9 @@ Add New Project, import `samaunmahmud/CashMatrix`, then:
 ## Afterwards
 
 Once the new deploys work, the old `expense-tracker-1` and `expense-tracker-frontend` repos can be archived on GitHub, and the old frontend address removed from `SecurityConfig`.
+
+### Changing the key for bank tokens
+
+Bank tokens are encrypted with a key made from `APP_TOKEN_KEY`, or from `JWT_SECRET` when that isn't set. Tokens stored as plain text by an earlier version are encrypted when the API starts.
+
+After the key changes, saved tokens can't be read: everything still opens, but bank sync fails until each person links their bank again. Putting the old key back repairs it. Going back to a version of the app from before encryption breaks bank sync too.

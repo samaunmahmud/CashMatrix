@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.model;
 
+import com.expensetracker.expensetracker.security.EncryptedText;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,7 +29,8 @@ public class BankAccount {
     private User user;
 
     // Plaid's permanent token for this user's linked bank login.
-    // Needed to fetch transactions later. Treat like a secret.
+    // Needed to fetch transactions later. Encrypted in the database.
+    @Convert(converter = EncryptedText.class)
     @Column(name = "plaid_access_token", nullable = false)
     private String plaidAccessToken;
 
