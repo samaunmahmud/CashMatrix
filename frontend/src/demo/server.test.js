@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addDays, addMonths, parseISO } from "../dates";
 import { payday } from "./data";
 import { answer } from "./server";
@@ -48,6 +48,21 @@ describe.each(["2026-12-22", "2027-01-01", "2028-02-29", "2027-03-31", "2027-05-
     expect(get("/calendar/events").every((e) => e.nextDueDate >= today)).toBe(true);
     expect(get("/calendar", { from: today, to: addDays(today, 40) }).length).toBeGreaterThan(5);
   });
+});
+
+it("has one double charge and one refund to come, on any day of the year", () => {
+  onTestFinished(() => void vi.useRealTimers());
+  for (let i = 0; i < 366; i++) {
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 1 + i, 12)));
+    const { refunds, doubleCharges, waitingFor } = answer({ url: "/money-back" }).data;
+    const transactions = answer({ url: "/transactions" }).data;
+    const [double] = doubleCharges;
+    const taken = transactions.filter((tx) => tx.merchant === double.merchant && tx.amount === double.amount && [double.date, double.firstDate].includes(tx.transactionDate));
+    expect(taken).toHaveLength(2);
+    expect(transactions.find((tx) => tx.id === double.transactionId)).toMatchObject({ merchant: double.merchant, amount: double.amount });
+    expect(transactions.find((tx) => tx.id === refunds[0].transactionId).amount).toBe(waitingFor);
+    expect(refunds[0].daysWaiting).toBeGreaterThan(3);
+  }
 });
 
 it("pays wages on a weekday", () => {

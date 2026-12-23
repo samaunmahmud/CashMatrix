@@ -6,7 +6,7 @@ import Toast from "../components/Toast";
  * Opening a transaction to re-file it, for any page that lists transactions. After a save the
  * one transaction is swapped in place; when a retailer rule changed others too, the page reloads.
  *
- * @returns `open(tx)` for the rows' onSelect, and `ui` to render (the dialog and its confirmation)
+ * @returns `open(tx)` for the rows' onSelect, and `say(text)` for a short confirmation, and `ui` to render
  */
 export default function useTransactionEditing({ setTransactions, reload, currency, categories, accountNameOf }) {
   const [editing, setEditing] = useState(null);
@@ -36,11 +36,16 @@ export default function useTransactionEditing({ setTransactions, reload, currenc
           accountName={accountNameOf?.(editing)}
           onClose={() => setEditing(null)}
           onSaved={onSaved}
+          onRefund={(refund) => {
+            setEditing(null);
+            reload();
+            setMessage(refund.receivedOn ? `${refund.merchant} already paid you back` : `We'll tell you when ${refund.merchant} pays you back`);
+          }}
         />
       )}
       <Toast message={message} onDone={clearMessage} />
     </>
   );
 
-  return { open: setEditing, ui };
+  return { open: setEditing, say: setMessage, ui };
 }

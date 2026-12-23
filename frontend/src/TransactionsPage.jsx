@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { accountApi, transactionApi } from "./api";
+import { accountApi, moneyBackApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { DownloadIcon, SearchIcon } from "./components/Icons";
+import MoneyBack from "./components/MoneyBack";
 import { TransactionRows } from "./components/TransactionList";
 import { transactionsCsv, downloadFile } from "./csv";
 import { addDays, addMonths, monthISO, monthLabel, todayISO } from "./dates";
@@ -47,6 +48,7 @@ export default function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState(null); // null while loading
+  const [moneyBack, setMoneyBack] = useState(null);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [limit, setLimit] = useState(PAGE);
@@ -82,6 +84,8 @@ export default function TransactionsPage() {
         setError(false);
       })
       .catch(() => active && setError(true));
+    // An extra: the page is just as useful without it.
+    moneyBackApi.get().then((res) => active && setMoneyBack(res.data)).catch(() => {});
     return () => {
       active = false;
     };
@@ -142,6 +146,15 @@ export default function TransactionsPage() {
           <button type="button" className="link-button" onClick={() => setReloadKey((key) => key + 1)}>Try again</button>
         </div>
       )}
+
+      <MoneyBack
+        data={moneyBack}
+        currency={currency}
+        onChanged={(message) => {
+          setReloadKey((key) => key + 1);
+          editor.say(message);
+        }}
+      />
 
       <section className="card" aria-labelledby="all-tx-title">
         <h2 id="all-tx-title" className="sr-only">Filters and results</h2>
