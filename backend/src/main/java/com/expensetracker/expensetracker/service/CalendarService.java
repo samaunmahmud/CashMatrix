@@ -4,6 +4,7 @@ import com.expensetracker.expensetracker.config.ResourceNotFoundException;
 import com.expensetracker.expensetracker.dto.CalendarEntryResponse;
 import com.expensetracker.expensetracker.dto.CalendarEventRequest;
 import com.expensetracker.expensetracker.dto.CalendarEventResponse;
+import com.expensetracker.expensetracker.dto.CancelWindow;
 import com.expensetracker.expensetracker.model.CalendarEvent;
 import com.expensetracker.expensetracker.model.EventType;
 import com.expensetracker.expensetracker.model.Recurrence;
@@ -70,6 +71,19 @@ public class CalendarService {
                 .toList();
     }
 
+    /** Subscriptions the user can still cancel without paying, or for a refund, the most urgent first. */
+    @Transactional(readOnly = true)
+    public List<CancelWindow> cancelInTime(User user) {
+        LocalDate today = LocalDate.now(clock);
+        return eventRepository.findByUserOrderByNextDueDateAsc(user).stream()
+                .flatMap(event -> CancelWindows.open(event, today).stream().map(window -> new CancelWindow(
+                        event.getId(), event.getTitle(), event.getAmount(), event.getRecurrence(), window.kind(),
+                        window.payment(), window.lastDay(), ChronoUnit.DAYS.between(today, window.lastDay()),
+                        window.kind() == CancelWindows.Kind.TRIAL && CancelWindows.newRulesApply(event))))
+                .sorted(Comparator.comparing(CancelWindow::lastDay).thenComparing(CancelWindow::title))
+                .toList();
+    }
+
     @Transactional
     public CalendarEventResponse create(User user, CalendarEventRequest request) {
         CalendarEvent event = new CalendarEvent();
@@ -127,6 +141,12 @@ public class CalendarService {
         if (request.getType() == EventType.SAVING) {
             throw new IllegalArgumentException("Regular savings are set up on a savings goal");
         }
+        boolean repeats = request.getRecurrence() != null && request.getRecurrence().isRecurring();
+        LocalDate joinedOn = request.getType() == EventType.SUBSCRIPTION && repeats ? request.getJoinedOn() : null;
+        if (joinedOn != null && joinedOn.isAfter(request.getStartDate())) {
+            throw new IllegalArgumentException("The first payment can't be before the day you signed up");
+        }
+        event.setJoinedOn(joinedOn);
         event.setTitle(request.getTitle().trim());
         event.setDescription(request.getDescription());
         event.setType(request.getType());

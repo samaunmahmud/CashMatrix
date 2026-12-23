@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { addDays, addMonths, parseISO } from "../dates";
+import { addDays, addMonths, parseISO, todayISO } from "../dates";
 import { payday } from "./data";
 import { answer } from "./server";
 
@@ -63,6 +63,15 @@ it("has one double charge and one refund to come, on any day of the year", () =>
     expect(transactions.find((tx) => tx.id === refunds[0].transactionId).amount).toBe(waitingFor);
     expect(refunds[0].daysWaiting).toBeGreaterThan(3);
   }
+});
+
+it("has a free trial that hasn't been charged yet, and it is on the calendar", () => {
+  const today = todayISO();
+  const [trial, ...others] = answer({ url: "/calendar/cancel-in-time" }).data;
+  expect(others).toEqual([]);
+  expect(trial).toMatchObject({ kind: "TRIAL", daysLeft: 1, lastDay: addDays(today, 1), payment: addDays(today, 2) });
+  const onCalendar = answer({ url: "/calendar", params: { from: today, to: addDays(today, 5) } }).data;
+  expect(onCalendar.find((e) => e.eventId === trial.eventId)).toMatchObject({ date: trial.payment, amount: trial.amount });
 });
 
 it("pays wages on a weekday", () => {

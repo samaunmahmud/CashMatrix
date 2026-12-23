@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { calendarApi } from "./api";
+import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
 import { useNotifications } from "./NotificationsContext";
 import { addDays, isISODate, longDate, monthGrid, monthTitle, parseISO, shortDate, todayISO, WEEKDAYS } from "./dates";
@@ -29,6 +30,7 @@ export default function CalendarPage() {
   const [entries, setEntries] = useState([]);
   const [events, setEvents] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
+  const [cancelInTime, setCancelInTime] = useState([]);
   const [status, setStatus] = useState("loading"); // loading | ready | error
   const [dialog, setDialog] = useState(null); // { event?, date }
   const [confirmingDelete, setConfirmingDelete] = useState(null);
@@ -60,6 +62,8 @@ export default function CalendarPage() {
       .catch(() => {
         if (!stale) setStatus("error");
       });
+    // On its own, so a problem here never hides the calendar.
+    calendarApi.cancelInTime().then((res) => !stale && setCancelInTime(res.data)).catch(() => {});
     return () => {
       stale = true;
     };
@@ -276,6 +280,8 @@ export default function CalendarPage() {
               </ul>
             )}
           </section>
+
+          <CancelInTime windows={cancelInTime} />
 
           <section className="card" aria-labelledby="upcoming-title">
             <div className="card-header">

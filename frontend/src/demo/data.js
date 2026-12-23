@@ -126,6 +126,7 @@ export function buildAccount(today) {
       bill(6, "BT Broadband", 32.99, 12, "SUBSCRIPTION"),
       { ...bill(7, "Spotify", 12.99, 15, "SUBSCRIPTION"), onCard: true },
       bill(8, "Submit meter reading", null, 25, "TASK"),
+      { id: 12, title: "Headspace", amount: 49.99, date: addDays(today, 2), joinedOn: addDays(today, -5), type: "SUBSCRIPTION", recurrence: "YEARLY", onCard: true },
       { id: 11, title: "Train tickets", amount: 86, date: addDays(today, 3), type: "PAYMENT", recurrence: "NONE" },
       { id: 9, title: "Car insurance renewal", amount: 412, date: addDays(today, 16), type: "PAYMENT", recurrence: "NONE" },
       { id: 10, title: "Book the car's MOT", amount: null, date: addDays(today, 9), type: "TASK", recurrence: "NONE" },
@@ -146,7 +147,7 @@ export function buildAccount(today) {
 
 /** The dates from one day to another, both included, on which an event falls. */
 export function datesOf(event, from, to) {
-  if (event.recurrence === "NONE") return event.date >= from && event.date <= to ? [event.date] : [];
+  if (event.date) return event.date >= from && event.date <= to ? [event.date] : [];
   const dates = [];
   for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = addMonths(month, 1)) {
     const date = `${month}-${pad(event.day)}`;
