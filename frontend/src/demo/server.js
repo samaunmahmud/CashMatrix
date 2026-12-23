@@ -178,6 +178,17 @@ function calendar(demo, from, to) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
 
+/** The free trial in the example account. The API's rules are in CancelWindows.java. */
+function cancelInTime({ today, events }) {
+  return events.filter((e) => e.joinedOn && e.date > today).map((e) => {
+    const lastDay = addDays(e.date, -1);
+    return {
+      eventId: e.id, title: e.title, amount: e.amount, recurrence: e.recurrence, kind: "TRIAL", payment: e.date, lastDay,
+      daysLeft: daysBetween(today, lastDay), secondChance: e.joinedOn >= "2027-01-01",
+    };
+  });
+}
+
 /** The double charge in the example account, and a refund that is still to come. */
 function moneyBack({ today, accounts, transactions }) {
   const same = (a, b) => a.accountId === b.accountId && a.name === b.name && a.amount === b.amount && daysBetween(b.transactionDate, a.transactionDate) <= 1;
@@ -214,10 +225,11 @@ const GET = {
   "/accounts": (demo) => demo.accounts,
   "/transactions": (demo) => [...demo.transactions].reverse(),
   "/calendar": (demo, { from, to }) => calendar(demo, from, to),
-  "/calendar/events": (demo) => demo.events.map(({ id, title, type, amount, date, day, recurrence, ...rest }) => {
+  "/calendar/events": (demo) => demo.events.map(({ id, title, type, amount, date, day, joinedOn = null, recurrence, ...rest }) => {
     const nextDueDate = date ?? datesOf({ day, recurrence, ...rest }, demo.today, addDays(demo.today, 31))[0];
-    return { id, title, description: null, type, amount, startDate: nextDueDate, nextDueDate, recurrence, remindDaysBefore: 2, completed: false };
+    return { id, title, description: null, type, amount, startDate: nextDueDate, nextDueDate, joinedOn, recurrence, remindDaysBefore: 2, completed: false };
   }),
+  "/calendar/cancel-in-time": cancelInTime,
   "/insights": (demo, { months = 6 }) => insights(demo, months),
   "/insights/balance": (demo) => balance(demo),
   "/insights/summary": (demo, { month }) => summary(demo, month),

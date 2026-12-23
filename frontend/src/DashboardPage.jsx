@@ -8,6 +8,7 @@ import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
 import BalanceAhead from "./components/BalanceAhead";
 import BudgetsGlance from "./components/BudgetsGlance";
+import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
 import GoalsGlance from "./components/GoalsGlance";
 import MonthlyTrend from "./components/MonthlyTrend";
@@ -35,6 +36,7 @@ export default function DashboardPage() {
   const [transactions, setTransactions] = useState([]);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [upcoming, setUpcoming] = useState([]);
+  const [cancelInTime, setCancelInTime] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
   const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
@@ -66,6 +68,9 @@ export default function DashboardPage() {
       .finally(() => active && setLoadingTransactions(false));
     calendarApi.entries(today, addDays(today, 31))
       .then((res) => active && setUpcoming(res.data.filter((entry) => !entry.completed && entry.type !== "SAVING")))
+      .catch(() => {});
+    calendarApi.cancelInTime()
+      .then((res) => active && setCancelInTime(res.data))
       .catch(() => {});
     subscriptionApi.suggestions()
       .then((res) => active && setSuggestions(res.data))
@@ -337,6 +342,8 @@ export default function DashboardPage() {
         </div>
 
         <aside className="home-side">
+          <CancelInTime windows={cancelInTime} currency={currency} />
+
           <section className="card" aria-labelledby="coming-up-title">
             <div className="card-header">
               <h2 id="coming-up-title">Upcoming payments</h2>

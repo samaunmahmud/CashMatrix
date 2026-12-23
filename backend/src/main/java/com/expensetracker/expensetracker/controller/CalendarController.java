@@ -3,6 +3,7 @@ package com.expensetracker.expensetracker.controller;
 import com.expensetracker.expensetracker.dto.CalendarEntryResponse;
 import com.expensetracker.expensetracker.dto.CalendarEventRequest;
 import com.expensetracker.expensetracker.dto.CalendarEventResponse;
+import com.expensetracker.expensetracker.dto.CancelWindow;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.CalendarService;
 import jakarta.validation.Valid;
@@ -34,6 +35,12 @@ public class CalendarController {
     @GetMapping("/events")
     public List<CalendarEventResponse> events(@AuthenticationPrincipal UserPrincipal principal) {
         return calendarService.listEvents(principal.getUser());
+    }
+
+    /** Free trials that haven't been charged yet, and payments that can still be undone. */
+    @GetMapping("/cancel-in-time")
+    public List<CancelWindow> cancelInTime(@AuthenticationPrincipal UserPrincipal principal) {
+        return calendarService.cancelInTime(principal.getUser());
     }
 
     @PostMapping("/events")

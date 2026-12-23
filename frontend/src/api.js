@@ -104,6 +104,7 @@ export const goalApi = {
 export const calendarApi = {
   entries: (from, to) => api.get("/calendar", { params: { from, to } }),
   events: () => api.get("/calendar/events"),
+  cancelInTime: () => api.get("/calendar/cancel-in-time"),
   create: (data) => api.post("/calendar/events", data),
   update: (id, data) => api.put(`/calendar/events/${id}`, data),
   complete: (id) => api.post(`/calendar/events/${id}/complete`),

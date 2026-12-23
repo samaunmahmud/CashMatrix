@@ -46,6 +46,7 @@
 - **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
 - **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
 - **Money you're owed**: mark a purchase as "expecting a refund" and it tells you when the money arrives, if less came back than it should, or if two weeks go by without it. It also asks about charges that look like the same purchase taken twice
+- **Still time to cancel**: say a subscription began with a free trial, or that you've just signed up, and it tells you before the first payment, and again two days before a payment can no longer be undone. It counts the 14 days the UK gives on contracts made from [1 January 2027](https://www.gov.uk/government/publications/subscription-contracts)
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
