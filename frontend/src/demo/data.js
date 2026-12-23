@@ -84,6 +84,13 @@ function bill(id, title, amount, day, type = "PAYMENT") {
   return { id, title, amount, day, type, recurrence: "MONTHLY" };
 }
 
+/** One card payment from the last week, taken twice: the example behind "Did they charge you twice?". */
+function addDoubleCharge(transactions, today) {
+  const i = transactions.findLastIndex((tx) => tx.accountId === CARD && tx.amount >= 10 && tx.plaidCategory !== "Entertainment" && tx.transactionDate < today);
+  transactions.splice(i + 1, 0, { ...transactions[i] });
+  transactions.forEach((tx, index) => { tx.id = index + 1; });
+}
+
 /** The whole account as it stands on a day. */
 export function buildAccount(today) {
   const thisMonth = today.slice(0, 7);
@@ -96,6 +103,7 @@ export function buildAccount(today) {
       });
     }
   }
+  addDoubleCharge(transactions, today);
   const updated = new Date(parseISO(today).getTime() + 7 * 3_600_000).toISOString();
   const account = (id, name, officialName, type, subtype, mask, currentBalance, availableBalance) => ({
     id, name, officialName, type, subtype, mask, currentBalance, availableBalance, currency: "GBP", balanceUpdatedAt: updated,

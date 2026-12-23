@@ -178,6 +178,26 @@ function calendar(demo, from, to) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
 
+/** The double charge in the example account, and a refund that is still to come. */
+function moneyBack({ today, accounts, transactions }) {
+  const same = (a, b) => a.accountId === b.accountId && a.name === b.name && a.amount === b.amount && daysBetween(b.transactionDate, a.transactionDate) <= 1;
+  const second = transactions.findLast((tx, i) => tx.amount >= 5 && i > 0 && same(tx, transactions[i - 1]));
+  const bought = transactions.findLast((tx) => tx.plaidCategory === "Shopping" && tx.name !== second.name && daysBetween(tx.transactionDate, today) > 5);
+  const askedOn = addDays(bought.transactionDate, 2);
+  const daysWaiting = daysBetween(askedOn, today);
+  return {
+    waitingFor: bought.amount,
+    refunds: [{
+      id: 1, transactionId: bought.id, merchant: bought.merchant, amount: bought.amount, currency: "GBP", boughtOn: bought.transactionDate,
+      askedOn, daysWaiting, late: daysWaiting > 14, receivedAmount: null, receivedOn: null,
+    }],
+    doubleCharges: [{
+      transactionId: second.id, merchant: second.merchant, amount: second.amount, currency: "GBP", date: second.transactionDate,
+      firstDate: transactions[second.id - 2].transactionDate, accountName: accounts.find((a) => a.id === second.accountId).name,
+    }],
+  };
+}
+
 function notifications(demo) {
   const at = (day, hour) => new Date(`${day}T${String(hour).padStart(2, "0")}:00:00`).toISOString();
   const next = calendar(demo, demo.today, addDays(demo.today, 31)).find((e) => e.amount != null);
@@ -207,6 +227,7 @@ const GET = {
   "/notifications/unread-count": () => ({ count: 3 }),
   "/subscriptions/suggestions": () => [],
   "/category-rules": () => [],
+  "/money-back": moneyBack,
   "/passkeys": () => [],
   "/settings/notifications": () => ({
     emailEnabled: false, emailAvailable: false, pushAvailable: false, pushPublicKey: null, pushDevices: 0,

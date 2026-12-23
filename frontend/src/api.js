@@ -81,6 +81,13 @@ export const transactionApi = {
   update: (id, data) => api.put(`/transactions/${id}`, data),
 };
 
+export const moneyBackApi = {
+  get: () => api.get("/money-back"),
+  expect: (transactionId, amount = null) => api.post("/money-back/refunds", { transactionId, amount }),
+  stop: (id) => api.delete(`/money-back/refunds/${id}`),
+  clearDouble: (transactionId) => api.post(`/money-back/doubles/${transactionId}/clear`),
+};
+
 export const categoryRuleApi = {
   list: () => api.get("/category-rules"),
   remove: (id) => api.delete(`/category-rules/${id}`),

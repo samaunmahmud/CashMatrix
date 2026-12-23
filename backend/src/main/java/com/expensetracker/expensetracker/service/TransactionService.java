@@ -38,6 +38,7 @@ public class TransactionService {
     private final CategoryRuleService categoryRuleService;
     private final DemoAccountService demoAccountService;
     private final PriceChangeService priceChangeService;
+    private final MoneyBackService moneyBackService;
     private final Clock clock;
 
     /** A sync the user asked for: they are in the app, so any alerts it raises are shown there. */
@@ -112,6 +113,11 @@ public class TransactionService {
             priceChangeService.check(user, alertable, userIsPresent);
         } catch (RuntimeException ex) {
             log.warn("Could not check for price changes for user {}: {}", user.getId(), ex.getMessage());
+        }
+        try {
+            moneyBackService.check(user, alertable, userIsPresent);
+        } catch (RuntimeException ex) {
+            log.warn("Could not check for refunds and double charges for user {}: {}", user.getId(), ex.getMessage());
         }
         return savedCount;
     }

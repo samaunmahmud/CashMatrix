@@ -45,6 +45,7 @@
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
 - **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
 - **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
+- **Money you're owed**: mark a purchase as "expecting a refund" and it tells you when the money arrives, if less came back than it should, or if two weeks go by without it. It also asks about charges that look like the same purchase taken twice
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
@@ -64,6 +65,11 @@
 £800 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
 
 <img src="docs/screenshots/can-i-afford-it.png" alt="Typing £800 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
+
+### Money you're owed
+A charge that looks like a double, and a refund that's still to come. Small amounts and things you often buy twice, like a train there and back, aren't asked about.
+
+<img src="docs/screenshots/money-back.png" alt="A question about Trainline charging twice, and a refund from Amazon after 8 days" width="900">
 
 ### Accounts and statements
 Every account has a searchable statement grouped by day, with money in / money out filters and pending labels.

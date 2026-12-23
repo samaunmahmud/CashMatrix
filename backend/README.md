@@ -53,6 +53,10 @@ This is the backend for CashMatrix, my expense tracker app, a full-stack portfol
 | PUT | `/api/budgets/{id}` | Yes | Change a budget's category or limit |
 | DELETE | `/api/budgets/{id}` | Yes | Delete a budget |
 | PUT | `/api/transactions/{id}` | Yes | Re-file a transaction and add a note (`{"category": "Groceries", "note": "...", "applyToRetailer": true}`); an empty category goes back to the bank's |
+| GET | `/api/money-back` | Yes | Refunds the user is waiting for, and charges that look like doubles |
+| POST | `/api/money-back/refunds` | Yes | Wait for a refund (`{"transactionId": 12, "amount": 20}`; no amount means all of it) |
+| DELETE | `/api/money-back/refunds/{id}` | Yes | Stop waiting |
+| POST | `/api/money-back/doubles/{transactionId}/clear` | Yes | Both charges are right, so don't ask again |
 | GET | `/api/category-rules` | Yes | The user's "always file this retailer under..." rules |
 | DELETE | `/api/category-rules/{id}` | Yes | Stop a rule (transactions it already filed keep their category) |
 | GET | `/api/goals` | Yes | Savings goals with progress, the monthly amount needed to hit the date, and recent changes |
