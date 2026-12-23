@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { calendarApi } from "../api";
+import { addDays } from "../dates";
 
 const TYPES = [
   ["PAYMENT", "Payment"],
@@ -78,6 +79,15 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
   const chooseType = (e) => {
     const type = e.target.value;
     setForm((f) => ({ ...f, type, recurrence: type === "SUBSCRIPTION" && f.recurrence === "NONE" ? "MONTHLY" : f.recurrence }));
+  };
+
+  // Trials last anything from a week to months, so the first payment is asked for, never guessed.
+  const chooseStart = (e) => {
+    const starts = e.target.value;
+    setForm((f) => {
+      if (starts === "TRIAL") return { ...f, starts, joinedOn: f.startDate || f.joinedOn, startDate: "", remindDaysBefore: Math.max(3, f.remindDaysBefore) };
+      return { ...f, starts, startDate: f.startDate || f.joinedOn };
+    });
   };
 
   const repeats = form.recurrence !== "NONE";
@@ -204,7 +214,7 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
           <div className="field-row">
             <label className="field">
               <span>How it starts</span>
-              <select className="input" value={form.starts} onChange={set("starts")}>
+              <select className="input" value={form.starts} onChange={chooseStart}>
                 {STARTS.map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -213,7 +223,7 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
             {onTrial && (
               <label className="field">
                 <span>Trial starts</span>
-                <input className="input" type="date" value={form.joinedOn} max={form.startDate} onChange={set("joinedOn")} required />
+                <input className="input" type="date" value={form.joinedOn} max={form.startDate ? addDays(form.startDate, -1) : undefined} onChange={set("joinedOn")} required />
               </label>
             )}
           </div>
