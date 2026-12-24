@@ -8,6 +8,7 @@ import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
 import StatementImport from "./components/StatementImport";
 import BalanceAhead from "./components/BalanceAhead";
+import GapBeforePayday from "./components/GapBeforePayday";
 import BudgetsGlance from "./components/BudgetsGlance";
 import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
@@ -42,6 +43,7 @@ export default function DashboardPage() {
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
   const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
+  const [trough, setTrough] = useState(null);
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -84,6 +86,9 @@ export default function DashboardPage() {
     insightsApi.balance()
       .then((res) => active && setBalanceAhead(res.data || null)) // empty when there is no balance to start from
       .catch(() => active && setBalanceAhead(null));
+    insightsApi.trough()
+      .then((res) => active && setTrough(res.data || null))
+      .catch(() => active && setTrough(null));
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
       .catch(() => {});
@@ -271,6 +276,9 @@ export default function DashboardPage() {
           )}
         </section>
       )}
+
+      {/* The stripes above draw one line through the average day. This says how often that line is beaten. */}
+      <GapBeforePayday forecast={trough} />
 
       <section className="accounts" aria-labelledby="accounts-title">
         <div className="section-head">

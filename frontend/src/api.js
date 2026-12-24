@@ -177,6 +177,8 @@ export const budgetApi = {
 export const insightsApi = {
   get: (months = 6) => api.get("/insights", { params: { months } }),
   balance: () => api.get("/insights/balance"),
+  /** How likely the balance is to go under before payday, and what moving one bill would do. */
+  trough: () => api.get("/insights/trough"),
   summary: (month) => api.get("/insights/summary", { params: month ? { month } : {} }),
 };
 
