@@ -210,7 +210,8 @@ class StatementImportTest {
         mvc.perform(multipart("/api/statements/camt053")
                         .file(new MockMultipartFile("file", "holiday.jpg", "image/jpeg", new byte[]{1, 2, 3}))
                         .header("Authorization", "Bearer " + token()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("could not be read as XML")));
 
         assertThat(accounts.findByUser(user)).as("nothing half-made is left behind").isEmpty();
     }
