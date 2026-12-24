@@ -77,6 +77,20 @@ export const accountApi = {
   checks: () => api.get("/accounts/checks"),
 };
 
+/**
+ * Whether each bank connection is still telling the truth.
+ *
+ * An aggregated account is a copy of somebody else's data, and copies go stale. The point of
+ * these calls is that the app can say so rather than showing old numbers as current.
+ */
+export const connectionApi = {
+  list: () => api.get("/plaid/connections"),
+  /** A token for signing in again, reusing the existing connection so the history survives. */
+  reconnectToken: (id) => api.post(`/plaid/connections/${id}/reconnect-token`),
+  /** Told after a successful reconnection: the provider sends no webhook when one works. */
+  reconnected: (id) => api.post(`/plaid/connections/${id}/reconnected`),
+};
+
 export const statementApi = {
   /** Imports an ISO 20022 camt.053 statement for a bank that isn't connected through Plaid. */
   importCamt053: (file) => {

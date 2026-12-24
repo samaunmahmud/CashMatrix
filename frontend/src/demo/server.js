@@ -225,6 +225,23 @@ const GET = {
   "/accounts": (demo) => demo.accounts,
   // One account whose balance the transactions cannot quite explain, which is what a real
   // aggregation feed looks like more often than anyone admits.
+  // One bank up to date and one that stopped talking two days ago, because a demo where
+  // everything always works teaches nothing about the day it does not.
+  "/plaid/connections": (demo) => [
+    {
+      id: 1, institutionName: "Barclays", state: "BROKEN", action: "RECONNECT", staleHours: 50,
+      urgent: true, title: "Barclays needs you to sign in again",
+      detail: "Your bank has stopped letting us refresh this account \u2014 usually a changed password, a"
+        + " new security check, or consent that has run out. Nothing has been lost, and everything already"
+        + " here still works \u2014 but the newest transaction here is from 2 days ago and no new"
+        + " transactions will arrive until you sign in again. It takes about a minute.",
+      dateStamp: "as of 2 days ago",
+    },
+    {
+      id: 2, institutionName: "Monzo", state: "HEALTHY", action: "NOTHING", staleHours: 1,
+      urgent: false, title: "Monzo is up to date", detail: "Last checked 1 hour ago.", dateStamp: null,
+    },
+  ],
   "/accounts/checks": (demo) => [{
     accountId: demo.accounts[0].id, verdict: "UNEXPLAINED",
     reported: demo.accounts[0].currentBalance, expected: demo.accounts[0].currentBalance + 42.5,

@@ -334,3 +334,61 @@ a.donut-name:hover { color: var(--brand-ink); text-decoration: underline; }
 @media (max-width: 720px) {
   .trend-slot:last-child .trend-cap { left: auto; right: 0; transform: none; }
 }
+
+/* When a bank stops talking to us */
+.connection-notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  margin-bottom: 1rem;
+}
+
+.connection-notice-urgent {
+  border-color: var(--danger);
+}
+
+.connection-notice-icon {
+  color: var(--muted);
+  display: flex;
+}
+
+.connection-notice-urgent .connection-notice-icon {
+  color: var(--danger);
+}
+
+.connection-notice h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.connection-notice p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* How old a figure is, next to the figure. Quiet on purpose: a loud date on every number is
+   noise, and noise is how a date stops being read. */
+.as-of {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  margin-left: 0.4rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .connection-notice {
+    grid-template-columns: auto 1fr;
+  }
+
+  .connection-notice button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

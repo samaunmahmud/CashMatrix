@@ -134,3 +134,27 @@ it("splits the big grocery runs three ways, and the balance matches what was spl
   expect(balances.some((person) => person.settled > 0)).toBe(true);
   expect(get("/sharing/people").map((person) => person.name)).toEqual(["Priya", "Sam"]);
 });
+
+/**
+ * The quiet failure: a bank stops talking, nothing new arrives, and every screen carries on
+ * showing the last figures it had as though they were today's.
+ */
+it("has one bank up to date and one that stopped talking, with a date on the stale one", () => {
+  vi.useFakeTimers({ now: new Date("2026-12-22T10:00:00") });
+  onTestFinished(() => vi.useRealTimers());
+
+  const connections = get("/plaid/connections");
+  expect(connections).toHaveLength(2);
+
+  const broken = connections.find((c) => c.state === "BROKEN");
+  expect(broken.action).toBe("RECONNECT");
+  expect(broken.urgent).toBe(true);
+  // The two things a broken connection has to say: nothing is lost, and how old the figures are.
+  expect(broken.detail).toMatch(/Nothing has been lost/);
+  expect(broken.dateStamp).toBe("as of 2 days ago");
+
+  const healthy = connections.find((c) => c.state === "HEALTHY");
+  expect(healthy.action).toBe("NOTHING");
+  // A date on a current figure would be noise, and noise is how a date stops being read.
+  expect(healthy.dateStamp).toBeNull();
+});
