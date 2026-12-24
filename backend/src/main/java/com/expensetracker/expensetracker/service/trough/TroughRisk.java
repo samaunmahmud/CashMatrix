@@ -185,6 +185,11 @@ public final class TroughRisk {
         double denominator = 1 + z * z / trials;
         double centre = (proportion + z * z / (2 * trials)) / denominator;
         double spread = z * Math.sqrt(proportion * (1 - proportion) / trials + z * z / (4.0 * trials * trials)) / denominator;
-        return new double[]{Math.max(0, centre - spread), Math.min(1, centre + spread)};
+        // With no hits the lower bound is exactly zero and with nothing but hits the upper bound is
+        // exactly one. Subtracting two nearly equal numbers leaves a speck instead, and a chance
+        // shown as 0.00000000000001% is no better than a wrong one.
+        return new double[]{
+                hits == 0 ? 0 : Math.max(0, centre - spread),
+                hits == trials ? 1 : Math.min(1, centre + spread)};
     }
 }

@@ -122,8 +122,16 @@ class TroughRiskTest {
         // Checked against statsmodels' Wilson interval to ten decimal places.
         assertThat(TroughRisk.wilson(3322, 4000)[0]).isCloseTo(0.8185570216, within(1e-10));
         assertThat(TroughRisk.wilson(3322, 4000)[1]).isCloseTo(0.8418087864, within(1e-10));
-        assertThat(TroughRisk.wilson(0, 4000)[0]).isZero();
         assertThat(TroughRisk.wilson(0, 4000)[1]).isCloseTo(0.0009594433, within(1e-10));
+        assertThat(TroughRisk.wilson(4000, 4000)[0]).isCloseTo(0.9990405567, within(1e-10));
+    }
+
+    @Test
+    void theEndsOfTheIntervalAreExactRatherThanASpeckAwayFromIt() {
+        // Subtracting two nearly equal numbers leaves a speck instead of nothing, and a chance shown
+        // as 0.00000000000001% is no better than a wrong one.
+        assertThat(TroughRisk.wilson(0, 4000)[0]).isZero();
+        assertThat(TroughRisk.wilson(4000, 4000)[1]).isEqualTo(1.0);
     }
 
     @Test
