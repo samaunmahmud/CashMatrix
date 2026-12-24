@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.hibernate.annotations.Formula;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -71,4 +72,30 @@ public class Transaction {
      */
     @Column(name = "withdrawn_at")
     private Instant withdrawnAt;
+
+    /**
+     * What has been split off this transaction onto other people.
+     *
+     * <p>Read with the transaction rather than loaded separately, deliberately. Every total in the
+     * app goes through {@link #getYourShare()}, and a share that had to be fetched by hand is a
+     * share some code path would one day forget to fetch — and that path would quietly count a
+     * flatmate's groceries as the user's own. A subquery on every read costs something; a budget
+     * that is wrong and looks right costs more.
+     */
+    @Formula("(select coalesce(sum(s.amount), 0) from transaction_shares s where s.transaction_id = id)")
+    private BigDecimal splitOff;
+
+    /**
+     * The part of this transaction that is actually the user's: the amount, less anything split
+     * onto somebody else. This is the figure every total should use. A flatshare's groceries on
+     * one person's card are not one person's spending.
+     */
+    public BigDecimal getYourShare() {
+        return splitOff == null || splitOff.signum() == 0 ? amount : amount.subtract(splitOff);
+    }
+
+    /** True when any of this transaction belongs to somebody else. */
+    public boolean isShared() {
+        return splitOff != null && splitOff.signum() != 0;
+    }
 }

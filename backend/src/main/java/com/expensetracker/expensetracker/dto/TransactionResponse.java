@@ -16,6 +16,8 @@ import java.time.LocalDate;
  *                  through it, and left out of every total
  * @param amendedFrom what the amount was when the bank first published it, if the bank has changed
  *                  it since. Null when it has stood still, which is almost always.
+ * @param yourShare the part of it that is actually yours: the amount, less anything split onto the
+ *                  people you live with. The same as the amount unless the bill was shared
  */
 public record TransactionResponse(
         Long id,
@@ -30,7 +32,8 @@ public record TransactionResponse(
         boolean pending,
         String note,
         boolean withdrawn,
-        BigDecimal amendedFrom
+        BigDecimal amendedFrom,
+        BigDecimal yourShare
 ) {
     public static TransactionResponse from(Transaction tx) {
         return from(tx, null);
@@ -43,6 +46,6 @@ public record TransactionResponse(
                 MerchantNames.retailer(tx.getName()),
                 tx.getAmount(), tx.getPlaidCategory(), tx.getUserCategory(), tx.getTransactionDate(),
                 Boolean.TRUE.equals(tx.getPending()), tx.getNote(),
-                tx.getWithdrawnAt() != null, firstAmount);
+                tx.getWithdrawnAt() != null, firstAmount, tx.getYourShare());
     }
 }
