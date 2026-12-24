@@ -43,7 +43,7 @@ public class SpendingForecastService {
         if (accounts.isEmpty()) return null;
         YearMonth thisMonth = YearMonth.from(today);
         LocalDate monthEnd = thisMonth.atEndOfMonth();
-        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 accounts, thisMonth.minusMonths(PACE_MONTHS).atDay(1), today);
         if (transactions.isEmpty()) return null;
 

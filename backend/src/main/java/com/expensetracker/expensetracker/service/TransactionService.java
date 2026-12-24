@@ -1,7 +1,9 @@
 package com.expensetracker.expensetracker.service;
 
+import com.expensetracker.expensetracker.config.ResourceNotFoundException;
 import com.expensetracker.expensetracker.model.BankAccount;
 import com.expensetracker.expensetracker.model.Transaction;
+import com.expensetracker.expensetracker.model.TransactionAmendment;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
@@ -13,6 +15,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +43,7 @@ public class TransactionService {
     private final DemoAccountService demoAccountService;
     private final PriceChangeService priceChangeService;
     private final MoneyBackService moneyBackService;
+    private final BankChangeService bankChangeService;
     private final Clock clock;
 
     /** A sync the user asked for: they are in the app, so any alerts it raises are shown there. */
@@ -76,6 +81,8 @@ public class TransactionService {
         Map<String, String> rules = categoryRuleService.rulesFor(user);
         int savedCount = 0;
         List<Transaction> alertable = new ArrayList<>();
+        List<TransactionAmendment> amended = new ArrayList<>();
+        List<Transaction> withdrawn = new ArrayList<>();
 
         for (String accessToken : accessTokens) {
             boolean firstImport = accounts.stream()
@@ -83,6 +90,11 @@ public class TransactionService {
             String startDate = today.minusDays(firstImport ? FULL_HISTORY_DAYS : RECENT_DAYS).toString();
             int offset = 0;
             int total;
+            // Which of our own transactions this login's pages mentioned, per account. Anything of
+            // ours inside the window they did not mention has been withdrawn — but only if every
+            // page came back, since a sync that failed halfway looks exactly the same.
+            Map<String, Set<String>> seenByAccount = new HashMap<>();
+            boolean everyPageRead = false;
             do {
                 Map result = plaidService.getTransactions(accessToken, startDate, endDate, offset);
                 List<Map<String, Object>> transactions = (List<Map<String, Object>>) result.get("transactions");
@@ -90,15 +102,39 @@ public class TransactionService {
                 total = totalValue instanceof Number number ? number.intValue() : transactions.size();
 
                 for (Map<String, Object> tx : transactions) {
+                    String plaidTxId = (String) tx.get("transaction_id");
+                    seenByAccount.computeIfAbsent((String) tx.get("account_id"), id -> new HashSet<>())
+                            .add(plaidTxId);
+
+                    Transaction stored = plaidTxId == null ? null
+                            : transactionRepository.findByPlaidTransactionId(plaidTxId).orElse(null);
+                    if (stored != null) {
+                        // Already ours: the bank may have changed its mind about it since.
+                        amended.addAll(bankChangeService.amend(stored, tx));
+                        continue;
+                    }
                     Transaction saved = saveIfNew(tx, byPlaidId, rules);
                     if (saved == null) continue;
                     savedCount++;
                     if (saved.getBankAccount().getTransactionsSyncedAt() != null) alertable.add(saved);
                 }
 
-                if (transactions.isEmpty()) break; // nothing more to fetch, whatever the total says
+                if (transactions.isEmpty()) {
+                    everyPageRead = true;
+                    break; // nothing more to fetch, whatever the total says
+                }
                 offset += transactions.size();
+                everyPageRead = offset >= total;
             } while (offset < total);
+
+            if (everyPageRead && !firstImport) {
+                LocalDate windowStart = LocalDate.parse(startDate);
+                for (BankAccount account : accounts) {
+                    if (!accessToken.equals(account.getPlaidAccessToken())) continue;
+                    withdrawn.addAll(bankChangeService.markWithdrawn(account, windowStart, today,
+                            seenByAccount.getOrDefault(account.getPlaidAccountId(), Set.of())));
+                }
+            }
 
             refreshBalances(accessToken);
         }
@@ -122,7 +158,33 @@ public class TransactionService {
         } catch (RuntimeException ex) {
             log.warn("Could not check for refunds and double charges for user {}: {}", user.getId(), ex.getMessage());
         }
+        try {
+            bankChangeService.tell(user, new BankChangeService.Changes(amended, withdrawn));
+            // The balances were refreshed above, so re-read the accounts to check against them.
+            for (BankAccount account : bankAccountRepository.findByUser(user)) {
+                if (!reconcilable(account)) continue;
+                bankChangeService.tell(user, account, bankChangeService.reconcile(account));
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Could not check what the bank changed for user {}: {}", user.getId(), ex.getMessage());
+        }
         return savedCount;
+    }
+
+    /**
+     * Only current and savings accounts are reconciled. A credit card's balance counts the other
+     * way — a payment out of the current account makes the card's balance smaller — so the same
+     * arithmetic would report a difference on every bill, and getting that wrong would be worse
+     * than not checking.
+     */
+    static boolean reconcilable(BankAccount account) {
+        return "depository".equalsIgnoreCase(account.getType()) && account.getCurrentBalance() != null;
+    }
+
+    /** One of this user's own transactions, or a 404. */
+    public Transaction ownedBy(User user, Long id) {
+        return transactionRepository.findByIdAndBankAccountUser(id, user)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
     }
 
     public List<Transaction> getTransactionsForUser(User user) {

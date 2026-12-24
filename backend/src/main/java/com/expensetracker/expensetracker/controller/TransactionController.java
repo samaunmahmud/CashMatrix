@@ -1,9 +1,13 @@
 package com.expensetracker.expensetracker.controller;
 
+import com.expensetracker.expensetracker.dto.AmendmentResponse;
 import com.expensetracker.expensetracker.dto.TransactionResponse;
 import com.expensetracker.expensetracker.dto.TransactionUpdateRequest;
 import com.expensetracker.expensetracker.dto.TransactionUpdateResponse;
 import com.expensetracker.expensetracker.security.UserPrincipal;
+import com.expensetracker.expensetracker.model.Transaction;
+import com.expensetracker.expensetracker.model.TransactionAmendment;
+import com.expensetracker.expensetracker.service.BankChangeService;
 import com.expensetracker.expensetracker.service.BudgetAlertService;
 import com.expensetracker.expensetracker.service.CategoryRuleService;
 import com.expensetracker.expensetracker.service.TransactionService;
@@ -13,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +31,7 @@ public class TransactionController {
     private final TransactionService transactionService;
     private final BudgetAlertService budgetAlertService;
     private final CategoryRuleService categoryRuleService;
+    private final BankChangeService bankChangeService;
 
     @PostMapping("/sync")
     public Map sync(@AuthenticationPrincipal UserPrincipal principal) {
@@ -48,8 +55,26 @@ public class TransactionController {
 
     @GetMapping
     public List<TransactionResponse> getTransactions(@AuthenticationPrincipal UserPrincipal principal) {
-        return transactionService.getTransactionsForUser(principal.getUser()).stream()
-                .map(TransactionResponse::from)
+        List<Transaction> transactions = transactionService.getTransactionsForUser(principal.getUser());
+        // What the bank first said, for the few transactions it has since changed its mind about.
+        Map<Long, BigDecimal> firstAmounts = new HashMap<>();
+        for (TransactionAmendment change : bankChangeService.historyOf(transactions)) {
+            if (change.getField() == TransactionAmendment.Field.AMOUNT && change.getOldValue() != null) {
+                // Newest first, so the last one written wins and the amount it started at survives.
+                firstAmounts.put(change.getTransaction().getId(), new BigDecimal(change.getOldValue()));
+            }
+        }
+        return transactions.stream()
+                .map(tx -> TransactionResponse.from(tx, firstAmounts.get(tx.getId())))
+                .toList();
+    }
+
+    /** Everything the bank has changed about one transaction, oldest first. */
+    @GetMapping("/{id}/history")
+    public List<AmendmentResponse> history(@AuthenticationPrincipal UserPrincipal principal,
+                                           @PathVariable Long id) {
+        return bankChangeService.historyOf(transactionService.ownedBy(principal.getUser(), id)).stream()
+                .map(AmendmentResponse::from)
                 .toList();
     }
 
