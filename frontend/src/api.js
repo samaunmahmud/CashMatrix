@@ -92,6 +92,24 @@ export const transactionApi = {
   update: (id, data) => api.put(`/transactions/${id}`, data),
 };
 
+/**
+ * Splitting a bill with the people you live with.
+ *
+ * The people are names, not accounts: nothing here messages anybody or asks them for money. It
+ * keeps a record you can read out when you next talk, which is how splitting the shopping works.
+ */
+export const sharingApi = {
+  /** Who owes what, worst first. */
+  balances: () => api.get("/sharing/balances"),
+  people: () => api.get("/sharing/people"),
+  /** Either `{ evenlyWith: ["Priya"] }` or `{ shares: { Priya: 30 } }`. */
+  split: (transactionId, body) => api.post(`/sharing/transactions/${transactionId}/split`, body),
+  unsplit: (transactionId) => api.delete(`/sharing/transactions/${transactionId}/split`),
+  /** Positive when they paid you, negative when you paid them. */
+  settle: (housemateId, amount, note = null) =>
+    api.post(`/sharing/people/${housemateId}/settle`, { amount, note }),
+};
+
 export const moneyBackApi = {
   get: () => api.get("/money-back"),
   expect: (transactionId, amount = null) => api.post("/money-back/refunds", { transactionId, amount }),

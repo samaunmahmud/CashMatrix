@@ -10,6 +10,7 @@ import com.expensetracker.expensetracker.model.TransactionAmendment;
 import com.expensetracker.expensetracker.service.BankChangeService;
 import com.expensetracker.expensetracker.service.BudgetAlertService;
 import com.expensetracker.expensetracker.service.CategoryRuleService;
+import com.expensetracker.expensetracker.service.SharingService;
 import com.expensetracker.expensetracker.service.TransactionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class TransactionController {
     private final BudgetAlertService budgetAlertService;
     private final CategoryRuleService categoryRuleService;
     private final BankChangeService bankChangeService;
+    private final SharingService sharing;
 
     @PostMapping("/sync")
     public Map sync(@AuthenticationPrincipal UserPrincipal principal) {
@@ -64,8 +66,11 @@ public class TransactionController {
                 firstAmounts.put(change.getTransaction().getId(), new BigDecimal(change.getOldValue()));
             }
         }
+        // Who each split bill is shared with, in one query rather than one per row.
+        Map<Long, List<SharingService.Share>> shares = sharing.sharesOn(transactions);
         return transactions.stream()
-                .map(tx -> TransactionResponse.from(tx, firstAmounts.get(tx.getId())))
+                .map(tx -> TransactionResponse.from(tx, firstAmounts.get(tx.getId()),
+                        shares.getOrDefault(tx.getId(), List.of())))
                 .toList();
     }
 

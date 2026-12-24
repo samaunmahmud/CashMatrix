@@ -231,7 +231,9 @@ class SharingTest {
 
         mvc.perform(get("/api/transactions").header("Authorization", auth))
                 .andExpect(jsonPath("$[0].amount").value(90.00))
-                .andExpect(jsonPath("$[0].yourShare").value(30.00));
+                .andExpect(jsonPath("$[0].yourShare").value(30.00))
+                .andExpect(jsonPath("$[0].sharedWith[0].name").value("Priya"))
+                .andExpect(jsonPath("$[0].sharedWith[0].amount").value(60.00));
     }
 
     @Test

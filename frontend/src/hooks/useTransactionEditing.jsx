@@ -8,7 +8,7 @@ import Toast from "../components/Toast";
  *
  * @returns `open(tx)` for the rows' onSelect, and `say(text)` for a short confirmation, and `ui` to render
  */
-export default function useTransactionEditing({ setTransactions, reload, currency, categories, accountNameOf }) {
+export default function useTransactionEditing({ setTransactions, reload, currency, categories, accountNameOf, housemates = [] }) {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const clearMessage = useCallback(() => setMessage(""), []);
@@ -34,8 +34,14 @@ export default function useTransactionEditing({ setTransactions, reload, currenc
           currency={currency}
           categories={categories}
           accountName={accountNameOf?.(editing)}
+          housemates={housemates}
           onClose={() => setEditing(null)}
           onSaved={onSaved}
+          onSplit={() => {
+            setEditing(null);
+            reload(); // the split changes every total on the page, not only this row
+            setMessage("Bill split");
+          }}
           onRefund={(refund) => {
             setEditing(null);
             reload();

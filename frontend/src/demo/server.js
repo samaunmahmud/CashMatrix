@@ -245,6 +245,8 @@ const GET = {
   "/insights/balance": (demo) => balance(demo),
   "/insights/summary": (demo, { month }) => summary(demo, month),
   "/budgets": (demo, { month }) => budgetOverview(demo, month),
+  "/sharing/balances": (demo) => demo.balances,
+  "/sharing/people": (demo) => demo.balances.map(({ housemateId, name }) => ({ id: housemateId, name })),
   "/goals": (demo) => goals(demo),
   "/notifications": (demo) => notifications(demo),
   "/notifications/unread-count": () => ({ count: 3 }),

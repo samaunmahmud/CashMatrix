@@ -4,13 +4,14 @@ import { mediumDate } from "../dates";
 import { errorMessage } from "../errors";
 import { formatMoney } from "../format";
 import Avatar from "./Avatar";
+import SplitBill from "./SplitBill";
 import "../styles/money-back.css";
 
 /**
  * One transaction up close: re-file it under another category, add a note, and optionally
  * file everything from the same retailer the same way from now on.
  */
-export default function TransactionDialog({ transaction: tx, currency, categories = [], accountName, onClose, onSaved, onRefund }) {
+export default function TransactionDialog({ transaction: tx, currency, categories = [], accountName, housemates = [], onClose, onSaved, onSplit, onRefund }) {
   const dialogRef = useRef(null);
   const [category, setCategory] = useState(tx.userCategory ?? "");
   const [note, setNote] = useState(tx.note ?? "");
@@ -124,6 +125,11 @@ export default function TransactionDialog({ transaction: tx, currency, categorie
             placeholder="What was it for?"
           />
         </label>
+
+        {/* Only money out can be split: nobody owes you a share of your own pay. */}
+        {tx.amount > 0 && onSplit && (
+          <SplitBill transaction={tx} currency={currency} people={housemates} onSplit={onSplit} />
+        )}
 
         {tx.amount > 0 && onRefund && (
           <details className="refund-ask">
