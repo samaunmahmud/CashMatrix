@@ -13,3 +13,183 @@
 @media (max-width: 560px) {
   .transactions-page .page-head { flex-direction: column; }
 }
+
+/* Splitting a bill with the people you live with */
+.tx-shared {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.split-bill {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.split-bill > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.split-bill > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.split-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.split-names:empty {
+  display: none;
+}
+
+.split-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.split-chip button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: 999px;
+}
+
+.split-chip button:hover,
+.split-chip button:focus-visible {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.split-add {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin-top: 0.6rem;
+}
+
+.split-add .field {
+  flex: 1;
+}
+
+.split-amount {
+  max-width: 14rem;
+}
+
+.split-total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 0.6rem 0 0;
+}
+
+.split-total-over {
+  color: var(--danger);
+}
+
+.split-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+/* Who owes what */
+.owes-heading {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.9rem 0 0.3rem;
+}
+
+.owes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.owes-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.owes-row:last-child {
+  border-bottom: 0;
+}
+
+.owes-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.owes-name {
+  font-weight: 600;
+}
+
+.owes-detail {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.owes-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.owes-amount-you {
+  color: var(--danger);
+}
+
+.owes-settle {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.owes-settle .input {
+  max-width: 8rem;
+}
+
+@media (max-width: 30rem) {
+  .owes-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .split-add {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.split-already {
+  list-style: none;
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  max-width: 18rem;
+}
+
+.split-already li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+}

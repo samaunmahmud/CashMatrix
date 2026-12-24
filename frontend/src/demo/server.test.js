@@ -106,3 +106,31 @@ it("has an account whose balance the transactions cannot quite explain", () => {
   expect(check.reported - check.expected).toBeCloseTo(check.difference, 2);
   expect(check.explanation).toContain("without a transaction we can see");
 });
+
+it("splits the big grocery runs three ways, and the balance matches what was split", () => {
+  vi.useFakeTimers({ now: new Date("2026-12-22T10:00:00") });
+  onTestFinished(() => vi.useRealTimers());
+
+  const shared = get("/transactions").filter((tx) => tx.yourShare != null && tx.yourShare !== tx.amount);
+  expect(shared.length).toBeGreaterThan(0);
+
+  for (const tx of shared) {
+    const theirs = sum(tx.sharedWith, (person) => person.amount);
+    expect(tx.sharedWith.every((person) => person.housemateId && person.name)).toBe(true);
+    expect(tx.yourShare).toBeCloseTo(tx.amount - theirs, 2);
+    // Rounding down leaves a penny or two over, and they stay with whoever paid.
+    expect(tx.yourShare).toBeGreaterThanOrEqual(tx.amount / 3);
+    expect(tx.yourShare - tx.amount / 3).toBeLessThan(0.02);
+  }
+
+  const balances = get("/sharing/balances");
+  expect(balances.map((person) => person.name)).toEqual(["Priya", "Sam"]);
+  for (const person of balances) {
+    expect(person.theirShareOfBills).toBeCloseTo(
+      sum(shared, (tx) => tx.sharedWith.find((who) => who.name === person.name).amount), 2);
+    expect(person.owed).toBeCloseTo(person.theirShareOfBills - person.settled, 2);
+    expect(person.billsShared).toBe(shared.length);
+  }
+  expect(balances.some((person) => person.settled > 0)).toBe(true);
+  expect(get("/sharing/people").map((person) => person.name)).toEqual(["Priya", "Sam"]);
+});

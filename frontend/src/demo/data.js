@@ -114,6 +114,39 @@ function addBankChanges(transactions, today) {
   if (reversed) reversed.withdrawn = true;
 }
 
+/**
+ * A flatshare: the big grocery runs and the water bill go three ways.
+ *
+ * <p>This is the case the feature exists for. Without it the demo account looks like somebody who
+ * spends £150 a week on food on their own, which is both wrong and not what the screen is for.
+ */
+function addSharedBills(transactions, today) {
+  const people = [{ id: 1, name: "Priya" }, { id: 2, name: "Sam" }];
+  const shared = transactions.filter(
+    (tx) => tx.accountId === CURRENT && !tx.withdrawn && tx.plaidCategory === "Groceries"
+      && tx.amount >= 35 && daysBetween(tx.transactionDate, today) <= 60
+  );
+  let theirs = 0;
+  for (const tx of shared) {
+    // Three ways, rounding down, so the spare pennies stay with whoever paid.
+    const each = Math.floor((tx.amount / 3) * 100) / 100;
+    tx.sharedWith = people.map((person) => ({ housemateId: person.id, name: person.name, amount: each }));
+    theirs += each;
+  }
+  const settled = Math.round(theirs * 0.6 * 100) / 100;
+  return people.map((person) => ({
+    housemateId: person.id, name: person.name,
+    theirShareOfBills: Math.round(theirs * 100) / 100,
+    settled: person.id === 1 ? settled : 0,
+    owed: Math.round((theirs - (person.id === 1 ? settled : 0)) * 100) / 100,
+    billsShared: shared.length,
+    summary: "",
+  })).map((person) => ({
+    ...person,
+    summary: `${person.name} owes you £${person.owed.toFixed(2)}.`,
+  }));
+}
+
 /** The whole account as it stands on a day. */
 export function buildAccount(today) {
   const thisMonth = today.slice(0, 7);
@@ -123,12 +156,19 @@ export function buildAccount(today) {
       transactions.push({
         id: transactions.length + 1, accountId, name, merchant: displayName(name), retailer: retailerName(name), amount,
         plaidCategory: category, userCategory: null, transactionDate: day, pending: false, note: null,
-        withdrawn: false, amendedFrom: null,
+        withdrawn: false, amendedFrom: null, sharedWith: [],
       });
     }
   }
   addDoubleCharge(transactions, today);
   addBankChanges(transactions, today);
+  const balances = addSharedBills(transactions, today);
+  // Last, and derived, never stored: the API reads a transaction's own share off its amount, so a
+  // later change to the amount cannot leave a stale share behind. The demo works the same way.
+  for (const tx of transactions) {
+    const splitOff = tx.sharedWith.reduce((total, person) => total + person.amount, 0);
+    tx.yourShare = Math.round((tx.amount - splitOff) * 100) / 100;
+  }
   const updated = new Date(parseISO(today).getTime() + 7 * 3_600_000).toISOString();
   const account = (id, name, officialName, type, subtype, mask, currentBalance, availableBalance) => ({
     id, name, officialName, type, subtype, mask, currentBalance, availableBalance, currency: "GBP", balanceUpdatedAt: updated,
@@ -157,6 +197,7 @@ export function buildAccount(today) {
       { id: 10, title: "Book the car's MOT", amount: null, date: addDays(today, 9), type: "TASK", recurrence: "NONE" },
     ],
     income: { name: "Northway Digital Salary", amount: 2650 },
+    balances,
     budgets: [["Groceries", 380], ["Eating out", 260], ["Transport", 150], ["Shopping", 160], ["Entertainment", 45]]
       .map(([category, monthlyLimit], i) => ({ id: i + 1, category, monthlyLimit })),
     goals: [

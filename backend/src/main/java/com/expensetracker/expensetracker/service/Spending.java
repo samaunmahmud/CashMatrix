@@ -13,6 +13,11 @@ import java.util.TreeMap;
  *
  * Plaid reports money leaving an account as a positive amount and money arriving
  * as a negative one. Pending transactions count: the money is already spoken for.
+ *
+ * Everything here counts the user's own share, not the whole amount. A flatshare's
+ * groceries go through one person's card; the part they split onto the people they
+ * live with is not their spending, and a budget that says otherwise is wrong in a
+ * direction that matters.
  */
 final class Spending {
 
@@ -25,6 +30,11 @@ final class Spending {
         return tx.getAmount().signum() > 0;
     }
 
+    /** The part of a transaction that is the user's: the amount, less anything split onto others. */
+    static BigDecimal share(Transaction tx) {
+        return tx.getYourShare();
+    }
+
     /** The user's own category if they set one, otherwise the bank's. */
     static String categoryOf(Transaction tx) {
         if (tx.getUserCategory() != null && !tx.getUserCategory().isBlank()) return tx.getUserCategory().trim();
@@ -35,14 +45,14 @@ final class Spending {
     static BigDecimal total(Collection<Transaction> transactions) {
         return transactions.stream()
                 .filter(Spending::isSpending)
-                .map(Transaction::getAmount)
+                .map(Spending::share)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     static BigDecimal moneyIn(Collection<Transaction> transactions) {
         return transactions.stream()
                 .filter(tx -> tx.getAmount().signum() < 0)
-                .map(tx -> tx.getAmount().negate())
+                .map(tx -> share(tx).negate())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -51,7 +61,7 @@ final class Spending {
         Map<String, BigDecimal> totals = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Transaction tx : transactions) {
             if (isSpending(tx)) {
-                totals.merge(categoryOf(tx), tx.getAmount(), BigDecimal::add);
+                totals.merge(categoryOf(tx), share(tx), BigDecimal::add);
             }
         }
         return totals;

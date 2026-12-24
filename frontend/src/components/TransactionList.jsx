@@ -37,6 +37,12 @@ function RowContent({ tx, currency, showAccount }) {
             Your bank first put this through as {formatMoney(Math.abs(tx.amendedFrom), currency)}.
           </span>
         )}
+        {/* Split bills show what is actually yours, because that is the figure the budget counts. */}
+        {tx.yourShare != null && tx.yourShare !== tx.amount && (
+          <span className="tx-note tx-shared">
+            Your share: {formatMoney(Math.abs(tx.yourShare), currency)}
+          </span>
+        )}
       </div>
       <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}${tx.withdrawn ? " tx-withdrawn" : ""}`}>
         {tx.amount < 0 ? "+" : "−"}
