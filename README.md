@@ -54,6 +54,7 @@
 - **Category rules**: "always file Tesco under Groceries" re-files past transactions from that retailer and new ones as they sync
 - **Payment calendar** for bills, subscriptions and tasks, with repeats and a reminder before each one
 - **Alerts** in the app, by email and as push notifications on your phone, including money in and out
+- **Bank sharing that expires**: every connection needs your say-so again every 90 days, as the rules for account information services require. CashMatrix warns you before, stops reading if you don't, and deleting a connection deletes its data ([how and why](docs/open-banking-consent.md))
 - **Passkey login** with fingerprint or face (WebAuthn)
 - **Works on phones**: responsive layout with a bottom navigation bar, installable to the Home Screen
 - **Dark mode** that follows your device, or pick light or dark in Settings
@@ -199,6 +200,7 @@ The API and database go on Render (`render.yaml`) and the frontend on Vercel (`f
 - Passwords are hashed with BCrypt; sessions use JWTs that expire after a day, and a stale token can never block logging in.
 - Ten password tries per email address in 15 minutes, counted before the password is checked so parallel guesses can't slip through. The answer is the same whether or not the account exists. A stranger could use up someone's tries; a passkey still signs them in.
 - Plaid access tokens are encrypted in the database (AES-256-GCM) and stay on the server. The API only accepts browser requests from the app's own address.
+- Reading a bank needs a live consent, not just a token: connections lapse after 90 days unless you confirm them, and a lapsed or withdrawn connection is never asked about. Disconnecting one deletes the accounts and transactions it covered, keeping only the record that permission was given and withdrawn. See [docs/open-banking-consent.md](docs/open-banking-consent.md).
 - Push notifications are only sent to real browser push services, and passkey challenges expire after five minutes.
 - Secrets come from environment variables; none are stored in the repository.
 

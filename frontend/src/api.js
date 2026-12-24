@@ -67,12 +67,19 @@ export const passkeyApi = {
 
 export const plaidApi = {
   createLinkToken: () => api.post("/plaid/link-token"),
-  exchangeToken: (publicToken) =>
-    api.post("/plaid/exchange-token", { public_token: publicToken }),
+  exchangeToken: (publicToken, institutionName) =>
+    api.post("/plaid/exchange-token", { public_token: publicToken, institution_name: institutionName }),
 };
 
 export const accountApi = {
   list: () => api.get("/accounts"),
+};
+
+export const consentApi = {
+  list: () => api.get("/bank-consents"),
+  history: (id) => api.get(`/bank-consents/${id}/history`),
+  reconfirm: (id) => api.post(`/bank-consents/${id}/reconfirm`),
+  withdraw: (id) => api.delete(`/bank-consents/${id}`),
 };
 
 export const transactionApi = {

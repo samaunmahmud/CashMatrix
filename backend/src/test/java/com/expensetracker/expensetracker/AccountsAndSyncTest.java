@@ -8,6 +8,7 @@ import com.expensetracker.expensetracker.repository.TransactionRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
+import com.expensetracker.expensetracker.service.BankConsentService;
 import com.expensetracker.expensetracker.service.PlaidService;
 import com.expensetracker.expensetracker.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ class AccountsAndSyncTest {
     @Autowired TransactionRepository transactionRepository;
     @Autowired TransactionService transactionService;
     @Autowired JwtService jwtService;
+    @Autowired BankConsentService consentService;
     @MockBean PlaidService plaidService;
 
     User user;
@@ -199,7 +201,10 @@ class AccountsAndSyncTest {
         a.setPlaidItemId("item-" + accessToken);
         a.setPlaidAccountId(plaidAccountId);
         a.setName("Account");
-        return bankAccountRepository.save(a);
+        BankAccount saved = bankAccountRepository.save(a);
+        // Syncing needs a live consent for the login, so linking one in a test records it too.
+        consentService.grant(owner, saved.getPlaidItemId(), "Test Bank", 1);
+        return saved;
     }
 
     private String tokenFor(User u) {

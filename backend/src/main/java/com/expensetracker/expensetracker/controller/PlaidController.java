@@ -2,6 +2,7 @@ package com.expensetracker.expensetracker.controller;
 
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.BankAccountService;
+import com.expensetracker.expensetracker.service.BankConsentService;
 import com.expensetracker.expensetracker.service.PlaidService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +17,7 @@ public class PlaidController {
 
     private final PlaidService plaidService;
     private final BankAccountService bankAccountService;
+    private final BankConsentService consentService;
 
     @PostMapping("/link-token")
     public Map createLinkToken(@AuthenticationPrincipal UserPrincipal principal) {
@@ -34,6 +36,12 @@ public class PlaidController {
 
         Map accountsResult = plaidService.getAccounts(accessToken);
         bankAccountService.saveAccounts(principal.getUser(), accessToken, itemId, accountsResult);
+
+        // Connecting the bank is the user agreeing to it being read, and it starts the 90-day
+        // clock. Plaid Link knows the bank's name; it is only a label, so a missing one is fine.
+        Object accounts = accountsResult.get("accounts");
+        int accountCount = accounts instanceof java.util.List<?> list ? list.size() : 0;
+        consentService.grant(principal.getUser(), itemId, request.get("institution_name"), accountCount);
 
         return Map.of("status", "connected");
     }

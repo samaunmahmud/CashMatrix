@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { passkeyApi, settingsApi } from "./api";
 import { useAuth } from "./AuthContext";
 import AppearanceSettings from "./components/AppearanceSettings";
+import BankConsentSettings from "./components/BankConsentSettings";
 import CategoryRulesSettings from "./components/CategoryRulesSettings";
 import { FingerprintIcon, TrashIcon } from "./components/Icons";
 import { formatMoney } from "./format";
@@ -323,6 +324,8 @@ export default function SettingsPage() {
           </p>
         )}
       </section>
+
+      <BankConsentSettings />
 
       <AppearanceSettings />
 

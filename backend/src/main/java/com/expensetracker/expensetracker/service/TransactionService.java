@@ -38,6 +38,7 @@ public class TransactionService {
     private final CategoryRuleService categoryRuleService;
     private final DemoAccountService demoAccountService;
     private final PriceChangeService priceChangeService;
+    private final BankConsentService consentService;
     private final Clock clock;
 
     /** A sync the user asked for: they are in the app, so any alerts it raises are shown there. */
@@ -55,7 +56,21 @@ public class TransactionService {
         // The demo account's banks aren't real, so there is nothing to ask Plaid for.
         if (demoAccountService.isDemo(user)) return demoAccountService.topUp();
 
-        List<BankAccount> accounts = bankAccountRepository.findByUser(user);
+        List<BankAccount> all = bankAccountRepository.findByUser(user);
+        if (all.isEmpty()) return 0;
+
+        // The gate. A bank whose consent has lapsed or been withdrawn is not read at all:
+        // under the SCA-RTS the 90-day reconfirmation is what buys the right to keep reading
+        // without sending the user back to their bank, so when it runs out, reading stops.
+        // Checked here rather than in the scheduler so a user-triggered sync obeys it too.
+        Set<String> allowed = consentService.allowedItemIds(user);
+        List<BankAccount> accounts = all.stream()
+                .filter(a -> allowed.contains(a.getPlaidItemId()))
+                .toList();
+        if (accounts.size() < all.size()) {
+            log.info("Skipping {} of {} account(s) for user {}: consent expired or withdrawn",
+                    all.size() - accounts.size(), all.size(), user.getId());
+        }
         if (accounts.isEmpty()) return 0;
 
         LocalDate today = LocalDate.now(clock);

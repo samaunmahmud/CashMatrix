@@ -9,6 +9,7 @@ import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.PlaidService;
 import com.expensetracker.expensetracker.service.TransactionService;
+import com.expensetracker.expensetracker.service.BankConsentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(FixedClockTestConfig.class)
 class CategoryRulesTest {
 
+    @Autowired BankConsentService consentService;
     @Autowired MockMvc mvc;
     @Autowired JwtService jwtService;
     @Autowired UserRepository userRepository;
@@ -64,6 +66,7 @@ class CategoryRulesTest {
         account.setName("Current");
         account.setCurrency("GBP");
         bankAccountRepository.save(account);
+        consentService.grant(user, account.getPlaidItemId(), "Test Bank", 1);
     }
 
     @Test

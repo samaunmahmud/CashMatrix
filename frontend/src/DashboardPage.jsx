@@ -114,9 +114,10 @@ export default function DashboardPage() {
   };
 
   const onPlaidSuccess = useCallback(
-    (publicToken) => {
+    (publicToken, metadata) => {
       setStatusMessage("Connecting your account…");
-      plaidApi.exchangeToken(publicToken)
+      // Plaid Link knows which bank this is; it becomes the label on the consent in Settings.
+      plaidApi.exchangeToken(publicToken, metadata?.institution?.name)
         .then(() => {
           setStatusMessage("Syncing transactions…");
           return transactionApi.sync();
