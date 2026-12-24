@@ -2,7 +2,7 @@ package com.expensetracker.expensetracker.service;
 
 import com.expensetracker.expensetracker.config.PlaidConfig;
 import com.expensetracker.expensetracker.plaid.PlaidError;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import lombok.RequiredArgsConstructor;

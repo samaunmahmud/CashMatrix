@@ -2,7 +2,7 @@ package com.expensetracker.expensetracker.controller;
 
 import com.expensetracker.expensetracker.plaid.WebhookVerifier;
 import com.expensetracker.expensetracker.service.ConnectionHealthService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
