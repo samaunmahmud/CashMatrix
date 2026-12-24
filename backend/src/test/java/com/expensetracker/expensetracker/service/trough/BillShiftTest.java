@@ -138,6 +138,6 @@ class BillShiftTest {
         List<Move> second = options();
 
         assertThat(first).isEqualTo(second);
-        assertThat(first).allSatisfy(move -> assertThat(move.chanceNow()).isEqualTo(first.getFirst().chanceNow()));
+        assertThat(first).allSatisfy(move -> assertThat(move.chanceNow()).isEqualTo(first.get(0).chanceNow()));
     }
 }
