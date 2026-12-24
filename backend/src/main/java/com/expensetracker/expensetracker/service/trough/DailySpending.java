@@ -22,8 +22,19 @@ public final class DailySpending {
     private DailySpending() {
     }
 
-    /** Below this there is not enough of a record to resample from honestly. */
+    /** Below this span there is not enough of a record to resample from honestly. */
     public static final int MIN_DAYS = 28;
+
+    /**
+     * And below this many days with something actually spent on them, the span does not matter.
+     *
+     * <p>A four-month window holding four purchases passes any test of length and carries almost no
+     * information. Resampling weeks out of it draws the same handful of days over and over, and the
+     * one-in-twenty case comes out of a single large purchase appearing several times in one run —
+     * a frightening number invented out of nothing. The honest guard is on the evidence, not the
+     * calendar.
+     */
+    public static final int MIN_SPENDING_DAYS = 14;
 
     /**
      * @param perDay  one figure per calendar day in the window, oldest first, zeros included
@@ -37,7 +48,12 @@ public final class DailySpending {
     public record Observed(double[] perDay, LocalDate from, LocalDate to, double median, double mean, int quiet) {
 
         public boolean enough() {
-            return perDay.length >= MIN_DAYS;
+            return perDay.length >= MIN_DAYS && perDay.length - quiet >= MIN_SPENDING_DAYS;
+        }
+
+        /** Days with something actually spent on them. */
+        public int spendingDays() {
+            return perDay.length - quiet;
         }
 
         public int days() {
@@ -52,12 +68,33 @@ public final class DailySpending {
     /**
      * Totals the spending into days and fills in the days with none.
      *
+     * <p>The window is cut back to the day spending actually starts. Asking for 120 days of record
+     * from an account that has 30 would otherwise pad the other 90 with zeros, which says the
+     * person spent nothing for three months — and that is worse than having no record at all. It
+     * drags the average down, and it lets a handful of real days be drawn over and over as though
+     * they were the whole pattern. A short dense record is honest and reports itself as short; a
+     * long record padded with fiction reports itself as plenty.
+     *
+     * <p>This errs towards too little rather than too much: a day inside the record with nothing
+     * spent on it is real and still counted. Only the stretch before anything was spent is dropped.
+     *
      * @param spends everyday spending only: bills and income must already be out, because they are
      *               forecast from the calendar and counting them twice would double the trough
      */
     public static Observed observe(List<Spend> spends, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
             return new Observed(new double[0], from, to, 0, 0, 0);
+        }
+        LocalDate firstSpend = spends.stream()
+                .filter(spend -> spend.amount() > 0 && !spend.on().isAfter(to))
+                .map(Spend::on)
+                .min(LocalDate::compareTo)
+                .orElse(null);
+        if (firstSpend == null) {
+            return new Observed(new double[0], from, to, 0, 0, 0);
+        }
+        if (firstSpend.isAfter(from)) {
+            from = firstSpend;
         }
         Map<LocalDate, Double> byDay = new HashMap<>();
         for (Spend spend : spends) {

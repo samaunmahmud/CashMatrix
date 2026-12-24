@@ -4,6 +4,7 @@ import { daysBetween } from "../balanceAhead";
 import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
 import { buildAccount, CURRENT, datesOf, lastDayOf, payday } from "./data";
+import { assess, observe, options } from "./trough";
 
 const PACE_MONTHS = 3;
 const DAYS_AHEAD = 35;
@@ -77,6 +78,90 @@ export function balance(demo) {
     safeUntil: pay, billsBefore, billCount: before.length, safeToSpend,
     safePerDay: Math.floor((Math.max(0, safeToSpend) / daysBetween(today, pay)) * 100) / 100,
     everydayPerDay: perDay,
+  };
+}
+
+/**
+ * How likely the balance is to go under before payday, and what moving one bill would do.
+ *
+ * The balance forecast above draws one line through the average day's spending. This runs it
+ * several thousand times on spending drawn from the account's own record, so it can say how often
+ * that line is beaten rather than only where it lands.
+ */
+function trough(demo) {
+  const line = balance(demo);
+  const { today } = demo;
+  const until = line.safeUntil;
+  const changes = line.days.flatMap((day) => day.change.map((c) => ({ on: day.date, name: c.name, amount: c.amount })));
+
+  // The same classification everydayPerDay uses, so the two forecasts of one balance cannot
+  // disagree about which charges are bills.
+  const words = new Set(bills(demo).flatMap((b) => b.title.toLowerCase().split(" ")));
+  const from = addDays(today, -120);
+  const spends = demo.transactions
+    .filter((tx) => tx.accountId === CURRENT && isSpending(tx))
+    .filter((tx) => tx.transactionDate >= from && tx.transactionDate < today)
+    .filter((tx) => !tx.merchant.toLowerCase().split(" ").some((word) => word.length > 2 && words.has(word)))
+    .map((tx) => ({ on: tx.transactionDate, amount: Math.abs(tx.amount) }));
+  const observed = observe(spends, from, addDays(today, -1));
+
+  // Seeded by the day, so the answer is the same all day and moves on when the facts do.
+  const seed = Math.abs(Math.round(Date.parse(`${today}T00:00:00Z`) / 86400000)) % 2147483647;
+  const risk = assess(line.balance, changes, observed, today, until, seed);
+  const moves = options(line.balance, changes, observed, today, until, line.payday?.date ?? null, seed);
+
+  const round1 = (x) => Math.round(x * 10) / 10;
+  const round2 = (x) => Math.round(x * 100) / 100;
+  const best = moves.find((m) => m.suggested);
+
+  let headline;
+  if (risk.certain) {
+    headline = risk.chanceUnder > 0
+      ? `On the bills alone, the balance goes under on ${risk.firstUnderDay}.`
+      : "On the bills alone the balance stays positive. There is not enough of a spending record to say how likely that is once everyday spending is counted.";
+  } else if (risk.chanceUnder < 0.05) {
+    headline = `The balance holds up. In ${Math.round(risk.chanceUnder * 100)} futures in a hundred it still goes under, which is about as safe as this gets.`;
+  } else {
+    headline = `In about ${Math.round(risk.chanceUnder * 100)} futures in a hundred the balance goes under before ${until}, usually around ${risk.firstUnderDay}.`;
+    if (best) headline += ` Moving the ${line.currency}${Math.round(best.amount)} ${best.name} from ${best.due} to ${best.moveTo} would take most of that away.`;
+  }
+
+  const notes = [];
+  if (!risk.certain) {
+    notes.push(`The everyday spending in these futures is drawn from your own last ${observed.days} days, in whole weeks so the weekly rhythm survives. It assumes the coming weeks look like the recent ones, which a holiday or a birthday breaks.`);
+  }
+  if (!observed.enough) {
+    notes.push("There is not enough of a spending record to draw from yet, so only the bills and income with known dates are counted. The real low point will be lower than this.");
+  }
+  if (moves.some((m) => !m.movable)) {
+    notes.push("Rent, loans and council tax are shown but never suggested: a landlord or a lender will not move a date to suit a cash-flow chart. They are listed because they explain where the trouble comes from.");
+  }
+  notes.push("Only money going through your current accounts counts. A bill charged to a credit card does not touch the balance on the day.");
+
+  return {
+    chanceUnder: round1(risk.chanceUnder * 100),
+    low: round1(risk.low * 100),
+    high: round1(risk.high * 100),
+    middleTrough: round2(risk.middleTrough),
+    badTrough: round2(risk.badTrough),
+    goodTrough: round2(risk.goodTrough),
+    lineTrough: line.lowest.balance,
+    lowestOn: risk.likeliestDay,
+    firstUnderOn: risk.firstUnderDay,
+    until,
+    payday: line.payday?.date ?? null,
+    currency: line.currency,
+    runs: risk.runs,
+    certain: risk.certain,
+    spendingDays: observed.days,
+    quietDays: observed.quiet,
+    headline,
+    moves: moves.map((m) => ({
+      name: m.name, amount: round2(m.amount), due: m.due, moveTo: m.moveTo,
+      chanceThen: round1(m.chanceThen * 100), troughThen: round2(m.troughThen),
+      helps: round1(m.helps), share: round1(m.share * 100), movable: m.movable, suggested: m.suggested,
+    })),
+    notes,
   };
 }
 
@@ -260,6 +345,7 @@ const GET = {
   "/calendar/cancel-in-time": cancelInTime,
   "/insights": (demo, { months = 6 }) => insights(demo, months),
   "/insights/balance": (demo) => balance(demo),
+  "/insights/trough": (demo) => trough(demo),
   "/insights/summary": (demo, { month }) => summary(demo, month),
   "/budgets": (demo, { month }) => budgetOverview(demo, month),
   "/sharing/balances": (demo) => demo.balances,
