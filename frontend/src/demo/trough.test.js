@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { assess, movable, observe, quantile, wilson } from "./trough";
 
 /**
@@ -11,7 +11,9 @@ import { assess, movable, observe, quantile, wilson } from "./trough";
  * error. Pinning them to each other would be pretending to an agreement that does not exist. The
  * expected values below came from numpy and statsmodels, not from either implementation.
  */
-const FILE = resolve(process.cwd(), "../backend/src/test/resources/trough-example.json");
+// Resolved from this file rather than the working directory, which the linter rightly will not
+// let a browser bundle reach for.
+const FILE = fileURLToPath(new URL("../../../backend/src/test/resources/trough-example.json", import.meta.url));
 const example = JSON.parse(readFileSync(FILE, "utf8"));
 
 describe("quantiles", () => {

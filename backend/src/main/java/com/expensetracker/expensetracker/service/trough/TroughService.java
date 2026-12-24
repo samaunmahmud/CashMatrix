@@ -9,7 +9,6 @@ import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
 import com.expensetracker.expensetracker.service.BalanceForecastService;
-import com.expensetracker.expensetracker.service.RegularIncome;
 import com.expensetracker.expensetracker.service.SpendingForecastService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
