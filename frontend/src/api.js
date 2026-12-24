@@ -75,6 +75,15 @@ export const accountApi = {
   list: () => api.get("/accounts"),
 };
 
+export const statementApi = {
+  /** Imports an ISO 20022 camt.053 statement for a bank that isn't connected through Plaid. */
+  importCamt053: (file) => {
+    const body = new FormData();
+    body.append("file", file);
+    return api.post("/statements/camt053", body, { headers: { "Content-Type": "multipart/form-data" } });
+  },
+};
+
 export const transactionApi = {
   list: () => api.get("/transactions"),
   sync: () => api.post("/transactions/sync"),

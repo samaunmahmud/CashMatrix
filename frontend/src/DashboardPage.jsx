@@ -6,6 +6,7 @@ import { categoryOf, knownCategories } from "./categories";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
+import StatementImport from "./components/StatementImport";
 import BalanceAhead from "./components/BalanceAhead";
 import BudgetsGlance from "./components/BudgetsGlance";
 import CancelInTime from "./components/CancelInTime";
@@ -279,15 +280,18 @@ export default function DashboardPage() {
               ))}
           </div>
         ) : (
-          <div className="card connect-card">
-            <h3>Connect your bank account</h3>
-            <p className="muted">
-              Securely link a bank account to see your balances and track your spending automatically.
-            </p>
-            <button type="button" className="btn" onClick={() => open()} disabled={!ready}>
-              {linkToken ? "Connect a bank account" : "Loading…"}
-            </button>
-          </div>
+          <>
+            <div className="card connect-card">
+              <h3>Connect your bank account</h3>
+              <p className="muted">
+                Securely link a bank account to see your balances and track your spending automatically.
+              </p>
+              <button type="button" className="btn" onClick={() => open()} disabled={!ready}>
+                {linkToken ? "Connect a bank account" : "Loading…"}
+              </button>
+            </div>
+            <StatementImport onImported={() => reload()} />
+          </>
         )}
         {statusMessage && <p className="status" role="status">{statusMessage}</p>}
       </section>

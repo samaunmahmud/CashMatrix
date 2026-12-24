@@ -56,7 +56,10 @@ public class TransactionService {
         // The demo account's banks aren't real, so there is nothing to ask Plaid for.
         if (demoAccountService.isDemo(user)) return demoAccountService.topUp();
 
-        List<BankAccount> accounts = bankAccountRepository.findByUser(user);
+        // An account whose transactions came from a statement file has no Plaid login to ask.
+        List<BankAccount> accounts = bankAccountRepository.findByUser(user).stream()
+                .filter(account -> account.getPlaidAccessToken() != null && account.getPlaidAccountId() != null)
+                .toList();
         if (accounts.isEmpty()) return 0;
 
         LocalDate today = LocalDate.now(clock);

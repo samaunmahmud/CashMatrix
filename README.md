@@ -39,6 +39,7 @@
 ## Highlights
 
 - **Bank connections** through Plaid (UK banks by default), with up to two years of history on the first import and a background sync every four hours
+- **A bank Plaid doesn't cover**: import a camt.053 statement (the ISO 20022 file every bank can export) into an account of its own. Importing the same file twice adds nothing, entries the bank hasn't booked are left out, and if the file's own opening and closing balances disagree with the entries between them, it says so
 - **A clear picture of your money**: balance after card debt, spending by category or retailer, and month-by-month trends compared with last month
 - **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
 - **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending, built in the browser
@@ -125,6 +126,7 @@ flowchart LR
     U[Browser / phone<br>React PWA] -- REST + JWT --> API[Spring Boot API]
     API -- JPA --> DB[(PostgreSQL)]
     API -- accounts, transactions --> P[Plaid]
+    U -- camt.053 statement file --> API
     API -- email --> SMTP[SMTP server]
     API -- Web Push --> WP[Browser push services]
     S[Scheduled jobs:<br>bank sync, reminders, budget and price alerts] --> API
@@ -132,6 +134,7 @@ flowchart LR
 
 - The **React** frontend talks to a stateless **Spring Boot** REST API using JWTs (or passkeys to sign in).
 - The API links banks through **Plaid**, stores accounts and transactions in **PostgreSQL**, and never sends the Plaid access token to the browser.
+- A bank Plaid does not cover comes in as a **camt.053 statement file** ([`Camt053Parser`](backend/src/main/java/com/expensetracker/expensetracker/service/Camt053Parser.java)), which makes an account of its own that the bank sync leaves alone. The parser reads elements by local name, so every version of the message from camt.053.001.02 to .13 works, and it refuses DTDs outright: a statement is a file from outside, and the oldest XML trick there is points an entity at a file on the server.
 - **The demo** answers the same requests in the browser ([`frontend/src/demo`](frontend/src/demo)), so it needs no server. The trade-off is that its sums are written twice, once in Java and once in JavaScript; tests check the demo's reports against its own transactions.
 - **Database changes** are numbered SQL files in [`backend/src/main/resources/db/migration`](backend/src/main/resources/db/migration), run by Flyway when the API starts. Hibernate only checks that the tables match the code, and the API doesn't start if they don't. To change a table, add the next `V<n>__what_changes.sql`; never edit one that has been released.
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
