@@ -25,7 +25,7 @@ class Camt053ParserTest {
 
     private static Statement sample() {
         try (InputStream file = Camt053ParserTest.class.getResourceAsStream("/camt053-sample.xml")) {
-            return Camt053Parser.parse(file).getFirst();
+            return Camt053Parser.parse(file).get(0);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -149,7 +149,7 @@ class Camt053ParserTest {
         for (String version : List.of("02", "04", "08", "13")) {
             String xml = wrap(entry, "").replace("camt.053.001.08", "camt.053.001." + version);
 
-            assertThat(parse(xml).getFirst().entries()).as("version %s", version).hasSize(1);
+            assertThat(parse(xml).get(0).entries()).as("version %s", version).hasSize(1);
         }
     }
 
@@ -159,7 +159,7 @@ class Camt053ParserTest {
                 <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
                   <Amt Ccy="GBP">120.00</Amt><CdtDbtInd>DBIT</CdtDbtInd></Bal>""";
 
-        assertThat(parse(wrap("", overdrawn)).getFirst().closingBalance()).isEqualByComparingTo("-120.00");
+        assertThat(parse(wrap("", overdrawn)).get(0).closingBalance()).isEqualByComparingTo("-120.00");
     }
 
     @Test
@@ -212,8 +212,8 @@ class Camt053ParserTest {
                 <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="GBP">90.00</Amt>
                   <CdtDbtInd>CRDT</CdtDbtInd></Bal>""";
 
-        Statement missingAnEntry = parse(wrap(entry("4.00", "DBIT", "2026-11-03"), balances)).getFirst();
-        Statement complete = parse(wrap(entry("10.00", "DBIT", "2026-11-03"), balances)).getFirst();
+        Statement missingAnEntry = parse(wrap(entry("4.00", "DBIT", "2026-11-03"), balances)).get(0);
+        Statement complete = parse(wrap(entry("10.00", "DBIT", "2026-11-03"), balances)).get(0);
 
         assertThat(missingAnEntry.balances()).isFalse();
         assertThat(complete.balances()).isTrue();
@@ -238,6 +238,6 @@ class Camt053ParserTest {
         assertThat(statements).hasSize(2);
         assertThat(statements.get(0).iban()).isEqualTo("GB11AAAA11111111111111");
         assertThat(statements.get(1).iban()).as("an account number that is not an IBAN").isEqualTo("12345678");
-        assertThat(statements.get(1).entries().getFirst().amount()).isEqualByComparingTo("7.00");
+        assertThat(statements.get(1).entries().get(0).amount()).isEqualByComparingTo("7.00");
     }
 }

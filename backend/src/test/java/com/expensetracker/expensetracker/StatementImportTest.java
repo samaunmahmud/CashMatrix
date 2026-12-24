@@ -57,7 +57,7 @@ class StatementImportTest {
 
     private Result importSample() {
         try (InputStream file = getClass().getResourceAsStream("/camt053-sample.xml")) {
-            return statements.importCamt053(user, file).getFirst();
+            return statements.importCamt053(user, file).get(0);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -65,7 +65,7 @@ class StatementImportTest {
 
     private Result importXml(String xml) {
         return statements.importCamt053(user, new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)))
-                .getFirst();
+                .get(0);
     }
 
     private List<Transaction> saved() {
@@ -84,7 +84,7 @@ class StatementImportTest {
         assertThat(result.from()).isEqualTo(LocalDate.parse("2026-11-01"));
         assertThat(result.to()).isEqualTo(LocalDate.parse("2026-11-30"));
 
-        BankAccount account = accounts.findByUser(user).getFirst();
+        BankAccount account = accounts.findByUser(user).get(0);
         assertThat(account.getSource()).isEqualTo("STATEMENT");
         assertThat(account.getName()).isEqualTo("Everyday Current Account");
         assertThat(account.getCurrency()).isEqualTo("GBP");
