@@ -65,13 +65,12 @@ public class ConsentBackfill implements ApplicationRunner {
                     .isPresent();
             if (alreadyKnown) continue;
 
-            var consent = consentService.grant(account.getUser(), account.getPlaidItemId(), null,
-                    countPerItem.getOrDefault(entry.getKey(), 1));
-            // Say when they really connected the bank, rather than pretending they agreed today.
-            if (account.getCreatedAt() != null) {
-                consent.setGrantedAt(account.getCreatedAt());
-                consents.save(consent);
-            }
+            // Dated from when they really connected the bank, not from today, with a fresh
+            // 90-day window to reconfirm in.
+            consentService.grant(account.getUser(), account.getPlaidItemId(), null,
+                    countPerItem.getOrDefault(entry.getKey(), 1),
+                    account.getCreatedAt(),
+                    "recorded when consent tracking was added");
             created++;
         }
         return created;

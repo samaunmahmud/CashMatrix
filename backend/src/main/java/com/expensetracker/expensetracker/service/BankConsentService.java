@@ -48,6 +48,20 @@ public class BankConsentService {
      */
     @Transactional
     public BankConsent grant(User user, String plaidItemId, String institutionName, int accountCount) {
+        return grant(user, plaidItemId, institutionName, accountCount, null, null);
+    }
+
+    /**
+     * As {@link #grant}, but says when the bank was really connected and why this is being
+     * recorded now. Used by the backfill, which is writing down a consent for a connection
+     * that predates consents: dating it today would claim the user agreed today.
+     *
+     * @param connectedAt when the bank was linked, or null for now
+     * @param note        extra wording for the history entry, or null
+     */
+    @Transactional
+    public BankConsent grant(User user, String plaidItemId, String institutionName, int accountCount,
+                             Instant connectedAt, String note) {
         Instant now = clock.instant();
         Optional<BankConsent> existing = consents.findByUserAndPlaidItemId(user, plaidItemId);
 
@@ -58,7 +72,7 @@ public class BankConsentService {
             if (institutionName != null) consent.setInstitutionName(institutionName);
             consents.save(consent);
             record(consent, firstTimeAgain ? BankConsentEvent.Type.GRANTED : BankConsentEvent.Type.RECONFIRMED,
-                    now, describe(accountCount));
+                    now, detail(accountCount, note));
             return consent;
         }
 
@@ -66,10 +80,11 @@ public class BankConsentService {
         consent.setUser(user);
         consent.setPlaidItemId(plaidItemId);
         consent.setInstitutionName(institutionName);
-        consent.setGrantedAt(now);
+        // grantedAt is not updatable once written, so the real connection date goes in here.
+        consent.setGrantedAt(connectedAt == null ? now : connectedAt);
         consent.confirm(now);
         consents.save(consent);
-        record(consent, BankConsentEvent.Type.GRANTED, now, describe(accountCount));
+        record(consent, BankConsentEvent.Type.GRANTED, now, detail(accountCount, note));
         return consent;
     }
 
@@ -197,7 +212,8 @@ public class BankConsentService {
         events.save(new BankConsentEvent(consent, type, at, detail));
     }
 
-    private static String describe(int accountCount) {
-        return accountCount + " account(s) covered";
+    private static String detail(int accountCount, String note) {
+        String base = accountCount + " account(s) covered";
+        return note == null ? base : base + " — " + note;
     }
 }
