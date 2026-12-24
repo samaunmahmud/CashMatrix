@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { usePlaidLink } from "react-plaid-link";
 import { Link } from "react-router-dom";
-import { accountApi, budgetApi, calendarApi, goalApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
+import { accountApi, budgetApi, calendarApi, connectionApi, goalApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
@@ -13,6 +13,7 @@ import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
 import GoalsGlance from "./components/GoalsGlance";
 import MonthlyTrend from "./components/MonthlyTrend";
+import ConnectionNotice from "./components/ConnectionNotice";
 import QuickActions from "./components/QuickActions";
 import SpendingDonut from "./components/SpendingDonut";
 import SubscriptionSuggestions from "./components/SubscriptionSuggestions";
@@ -47,6 +48,7 @@ export default function DashboardPage() {
   const [syncing, setSyncing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [connections, setConnections] = useState([]);
   const [spendingBy, setSpendingBy] = useState("category");
 
   const { user } = useAuth();
@@ -87,6 +89,11 @@ export default function DashboardPage() {
       .catch(() => {});
     goalApi.list()
       .then((res) => active && setGoals(res.data))
+      .catch(() => {});
+    // Whether the banks are still talking to us. An extra: the page works without it, and a
+    // failure here must not be the thing that takes the page down.
+    connectionApi.list()
+      .then((res) => active && setConnections(res.data))
       .catch(() => {});
 
     return () => {
@@ -204,6 +211,10 @@ export default function DashboardPage() {
           linkDisabled={!isDemo && !ready}
         />
       </header>
+
+      {/* Before anything else on the page: every figure below comes from these connections, and
+          a broken one makes all of them older than they look. */}
+      <ConnectionNotice connections={connections} onFixed={reload} />
 
       {balanceAhead ? (
         <BalanceAhead forecast={balanceAhead}>
