@@ -227,7 +227,7 @@ const GET = {
   // aggregation feed looks like more often than anyone admits.
   // One bank up to date and one that stopped talking two days ago, because a demo where
   // everything always works teaches nothing about the day it does not.
-  "/plaid/connections": (demo) => [
+  "/plaid/connections": () => [
     {
       id: 1, institutionName: "Barclays", state: "BROKEN", action: "RECONNECT", staleHours: 50,
       urgent: true, title: "Barclays needs you to sign in again",
