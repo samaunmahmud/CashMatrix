@@ -15,7 +15,9 @@ import java.time.Instant;
  * somebody else's expense tracker, and asking them to is how a feature like this goes unused.
  */
 @Entity
-@Table(name = "housemates")
+@Table(name = "housemates",
+        uniqueConstraints = @UniqueConstraint(name = "housemates_user_name",
+                columnNames = {"user_id", "name"}))
 @Getter
 @Setter
 @NoArgsConstructor

@@ -16,7 +16,9 @@ import java.time.Instant;
  * has been split off it. One number cannot disagree with itself, which is the point.
  */
 @Entity
-@Table(name = "transaction_shares")
+@Table(name = "transaction_shares",
+        uniqueConstraints = @UniqueConstraint(name = "transaction_shares_once",
+                columnNames = {"transaction_id", "housemate_id"}))
 @Getter
 @Setter
 @NoArgsConstructor

@@ -99,7 +99,11 @@ public class SharingService {
                     + " off a bill of £" + whole.toPlainString() + ".");
         }
 
+        // The delete has to reach the database before the inserts. Hibernate orders inserts
+        // before deletes within a transaction, so without this a split that replaces an earlier
+        // one trips the unique constraint instead of replacing it.
         shares.deleteByTransaction(tx);
+        shares.flush();
         List<Share> saved = new ArrayList<>();
         parts.forEach((person, amount) -> {
             TransactionShare share = new TransactionShare();
