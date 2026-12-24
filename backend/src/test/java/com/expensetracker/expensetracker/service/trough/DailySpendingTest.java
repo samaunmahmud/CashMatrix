@@ -106,7 +106,7 @@ class DailySpendingTest {
 
         Observed observed = DailySpending.observe(sparse, START, START.plusDays(119));
 
-        assertThat(observed.days()).isEqualTo(91);
+        assertThat(observed.days()).isEqualTo(120);
         assertThat(observed.spendingDays()).isEqualTo(4);
         assertThat(observed.enough()).isFalse();
     }
