@@ -195,7 +195,7 @@ flowchart LR
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                  # 140+ tests, in-memory database
+cd backend && ./mvnw test                  # 220+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
