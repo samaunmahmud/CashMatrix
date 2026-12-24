@@ -53,6 +53,7 @@
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
 - **Regular saving**: £50 every week or month on your calendar, with the date you'll reach the goal; recorded for you if you have a standing order, or a nudge on the day if not
 - **Monthly summary**: "Your September" with spending against the month before, where it went, biggest purchases, budgets kept and money saved, sent early each month
+- **Split a bill with the people you live with**: a flatshare's groceries go through one person's card, so a transaction can be split evenly or by named amounts and every total counts your own share rather than the whole bill. A running balance says who owes what, and records money that has actually changed hands. The people are names, not accounts: nothing here messages anybody or asks them for money
 - **Every transaction in one place**: search and filter across all accounts, re-file a transaction under your own category, add a note, and export to CSV for a spreadsheet
 - **Category rules**: "always file Tesco under Groceries" re-files past transactions from that retailer and new ones as they sync
 - **Payment calendar** for bills, subscriptions and tasks, with repeats and a reminder before each one
@@ -195,7 +196,7 @@ flowchart LR
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                  # 220+ tests, in-memory database
+cd backend && ./mvnw test                  # 240+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
