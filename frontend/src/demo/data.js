@@ -2,6 +2,7 @@
 // the demo always looks current, and each day's spending is drawn from the date itself, so a refresh
 // shows the same account. The API has an account much like it in DemoData.java.
 import { addDays, addMonths, parseISO, toISO } from "../dates";
+import { daysBetween } from "../balanceAhead";
 
 const CURRENT = 1;
 const SAVINGS = 2;
@@ -91,6 +92,28 @@ function addDoubleCharge(transactions, today) {
   transactions.forEach((tx, index) => { tx.id = index + 1; });
 }
 
+/**
+ * A charge the bank settled for more than it first published, and one it took back.
+ *
+ * Both are everyday bank behaviour and both are invisible in most apps, so the demo shows them: the
+ * pub bill that went through at the price on the receipt and settled higher once the tip was added,
+ * and a charge that was reversed and now sits on the statement with a line through it.
+ */
+function addBankChanges(transactions, today) {
+  const tipped = transactions.findLast(
+    (tx) => tx.accountId === CURRENT && tx.plaidCategory === "Eating out" && tx.amount >= 9
+      && daysBetween(tx.transactionDate, today) > 2
+  );
+  if (tipped) {
+    tipped.amendedFrom = tipped.amount;
+    tipped.amount = Math.round(tipped.amount * 112.5) / 100;
+  }
+  const reversed = transactions.findLast(
+    (tx) => tx.accountId === CURRENT && tx.amount >= 40 && tx.plaidCategory === "Groceries" && tx !== tipped
+  );
+  if (reversed) reversed.withdrawn = true;
+}
+
 /** The whole account as it stands on a day. */
 export function buildAccount(today) {
   const thisMonth = today.slice(0, 7);
@@ -100,10 +123,12 @@ export function buildAccount(today) {
       transactions.push({
         id: transactions.length + 1, accountId, name, merchant: displayName(name), retailer: retailerName(name), amount,
         plaidCategory: category, userCategory: null, transactionDate: day, pending: false, note: null,
+        withdrawn: false, amendedFrom: null,
       });
     }
   }
   addDoubleCharge(transactions, today);
+  addBankChanges(transactions, today);
   const updated = new Date(parseISO(today).getTime() + 7 * 3_600_000).toISOString();
   const account = (id, name, officialName, type, subtype, mask, currentBalance, availableBalance) => ({
     id, name, officialName, type, subtype, mask, currentBalance, availableBalance, currency: "GBP", balanceUpdatedAt: updated,

@@ -73,6 +73,8 @@ export const plaidApi = {
 
 export const accountApi = {
   list: () => api.get("/accounts"),
+  /** Whether each account's balance is explained by the transactions we hold for it. */
+  checks: () => api.get("/accounts/checks"),
 };
 
 export const statementApi = {

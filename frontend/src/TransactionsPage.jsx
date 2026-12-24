@@ -107,8 +107,11 @@ export default function TransactionsPage() {
       .map((tx) => ({ ...tx, accountName: accountNames.get(tx.accountId) }));
   }, [transactions, accountId, direction, category, period, query, accountNames]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totalOut = shown.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
-  const totalIn = shown.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
+  // A charge the bank took back stays on the statement, struck through, but it is no longer money
+  // spent, so it does not belong in the totals under it.
+  const counted = shown.filter((tx) => !tx.withdrawn);
+  const totalOut = counted.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
+  const totalIn = counted.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
   const filtered = Boolean(query || category || accountId || direction !== "all" || period !== "all");
 
   const editor = useTransactionEditing({
@@ -240,7 +243,7 @@ export default function TransactionsPage() {
         {transactions && (
           <div className="statement-totals-row">
             <p className="statement-totals" role="status">
-              {shown.length} transaction{shown.length === 1 ? "" : "s"}
+              {counted.length} transaction{counted.length === 1 ? "" : "s"}
               {totalOut > 0 && <> · <strong>{formatMoney(totalOut, currency)}</strong> out</>}
               {totalIn > 0 && <> · <strong className="tx-in">{formatMoney(totalIn, currency)}</strong> in</>}
             </p>

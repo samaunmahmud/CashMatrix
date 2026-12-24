@@ -82,3 +82,27 @@ it("refuses changes, as the API's demo does", () => {
   expect(answer({ method: "post", url: "/goals" })).toMatchObject({ status: 403, data: { demo: true } });
   expect(answer({ method: "delete", url: "/budgets/1" }).status).toBe(403);
 });
+
+it("shows what a bank changed its mind about: a bill that settled higher, and a charge taken back", () => {
+  const transactions = answer({ url: "/transactions" }).data;
+
+  const settled = transactions.find((tx) => tx.amendedFrom != null);
+  expect(settled.withdrawn).toBe(false);
+  expect(settled.amount).toBeGreaterThan(settled.amendedFrom);
+
+  const takenBack = transactions.filter((tx) => tx.withdrawn);
+  expect(takenBack).toHaveLength(1);
+  expect(takenBack[0].amount).toBeGreaterThan(0);
+  expect(takenBack[0].id).not.toBe(settled.id);
+});
+
+it("has an account whose balance the transactions cannot quite explain", () => {
+  const [check, ...others] = answer({ url: "/accounts/checks" }).data;
+  const accounts = answer({ url: "/accounts" }).data;
+
+  expect(others).toEqual([]);
+  expect(check.accountId).toBe(accounts[0].id);
+  expect(check.verdict).toBe("UNEXPLAINED");
+  expect(check.reported - check.expected).toBeCloseTo(check.difference, 2);
+  expect(check.explanation).toContain("without a transaction we can see");
+});
