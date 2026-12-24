@@ -77,7 +77,13 @@ class WhenTheBankChangesItsMindTest {
         account = accounts.save(account);
     }
 
-    /** What Plaid returns for this login on the next sync. */
+    /**
+     * What Plaid returns for this login on the next sync.
+     *
+     * <p>Plaid's {@code /transactions/get} hands back the <i>whole</i> window every time, not just
+     * what is new since last time, so a test that passes only the new rows is not describing a bank:
+     * it is describing a bank that withdrew everything else. Each call here is the complete window.
+     */
     private void plaidReturns(List<Map<String, Object>> page, String balance) {
         when(plaid.getTransactions(eq(token), anyString(), anyString(), anyInt()))
                 .thenReturn(Map.of("total_transactions", page.size(), "transactions", page));
@@ -159,10 +165,12 @@ class WhenTheBankChangesItsMindTest {
 
     @Test
     void aBalanceTheTransactionsExplainIsReportedAsAddingUp() throws Exception {
-        plaidReturns(List.of(charge("a-" + UUID.randomUUID(), "20.00", false, "Tesco")), "500.00");
+        Map<String, Object> first = charge("a-" + UUID.randomUUID(), "20.00", false, "Tesco");
+        plaidReturns(List.of(first), "500.00");
         sync.syncTransactions(user);
 
-        plaidReturns(List.of(charge("b-" + UUID.randomUUID(), "35.50", false, "Boots")), "464.50");
+        Map<String, Object> second = charge("b-" + UUID.randomUUID(), "35.50", false, "Boots");
+        plaidReturns(List.of(first, second), "464.50");
         sync.syncTransactions(user);
 
         mvc.perform(get("/api/accounts/checks").header("Authorization", auth()))
@@ -175,10 +183,11 @@ class WhenTheBankChangesItsMindTest {
 
     @Test
     void moneyThatLeavesWithNoTransactionToExplainItIsSaidOutLoud() throws Exception {
-        plaidReturns(List.of(charge("c-" + UUID.randomUUID(), "10.00", false, "Tesco")), "500.00");
+        Map<String, Object> only = charge("c-" + UUID.randomUUID(), "10.00", false, "Tesco");
+        plaidReturns(List.of(only), "500.00");
         sync.syncTransactions(user);
 
-        plaidReturns(List.of(), "420.00");                 // £80 gone, nothing to show for it
+        plaidReturns(List.of(only), "420.00");             // £80 gone, nothing to show for it
         sync.syncTransactions(user);
 
         mvc.perform(get("/api/accounts/checks").header("Authorization", auth()))
@@ -192,15 +201,17 @@ class WhenTheBankChangesItsMindTest {
                         .isEqualTo("The figures on Current account don't add up"));
     }
 
+    /**
+     * The case a naive reconciliation gets wrong. The hold was counted when it arrived; when it
+     * settles, £61.40 more leaves the account with no new transaction to show for it, and only the
+     * amendment explains where it went.
+     */
     @Test
-    void aHoldThatSettlesLaterStillLeavesTheBalanceAddingUp() {
+    void aHoldThatSettlesForMoreIsWhatAccountsForTheMissingMoney() {
         String id = "hold-" + UUID.randomUUID();
-        plaidReturns(List.of(charge(id, "1.00", true, "SHELL 0123")), "500.00");
-        sync.syncTransactions(user);
         plaidReturns(List.of(charge(id, "1.00", true, "SHELL 0123")), "499.00");
-        sync.syncTransactions(user);                       // the pound is now counted
+        sync.syncTransactions(user);                       // the pound is already off the balance
 
-        // It settles: £61.40 more leaves the account, with no new transaction to show for it.
         plaidReturns(List.of(charge(id, "62.40", false, "Shell")), "437.60");
         sync.syncTransactions(user);
 
@@ -209,6 +220,7 @@ class WhenTheBankChangesItsMindTest {
                     assertThat(check.getVerdict().name()).as("the amendment accounts for it")
                             .isEqualTo("ACCOUNTED_FOR");
                     assertThat(check.getExpectedBalance()).isEqualByComparingTo("437.60");
+                    assertThat(check.getMovementsCounted()).isEqualTo(1);
                 });
     }
 
@@ -225,6 +237,7 @@ class WhenTheBankChangesItsMindTest {
                         List.of(charge("other-" + UUID.randomUUID(), "5.00", false, "Greggs"))));
         when(plaid.getTransactions(eq(token), anyString(), anyString(), eq(1)))
                 .thenReturn(Map.of("total_transactions", 40, "transactions", List.of()));
+        when(plaid.getAccounts(token)).thenReturn(Map.of("accounts", List.of()));
         sync.syncTransactions(user);
 
         assertThat(stored(kept).getWithdrawnAt()).isNull();
@@ -235,9 +248,10 @@ class WhenTheBankChangesItsMindTest {
         account.setType("credit");
         account.setSubtype("credit card");
         accounts.save(account);
-        plaidReturns(List.of(charge("card-" + UUID.randomUUID(), "25.00", false, "Amazon")), "300.00");
+        Map<String, Object> onTheCard = charge("card-" + UUID.randomUUID(), "25.00", false, "Amazon");
+        plaidReturns(List.of(onTheCard), "300.00");
         sync.syncTransactions(user);
-        plaidReturns(List.of(), "275.00");
+        plaidReturns(List.of(onTheCard), "275.00");
         sync.syncTransactions(user);
 
         mvc.perform(get("/api/accounts/checks").header("Authorization", auth()))

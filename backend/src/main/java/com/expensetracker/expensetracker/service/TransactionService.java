@@ -120,8 +120,11 @@ public class TransactionService {
                 }
 
                 if (transactions.isEmpty()) {
-                    everyPageRead = true;
-                    break; // nothing more to fetch, whatever the total says
+                    // Nothing more to fetch, whatever the total says — but a feed that stops short
+                    // of its own total has not given us everything, and only a complete window can
+                    // tell us what the bank has withdrawn.
+                    everyPageRead = offset >= total;
+                    break;
                 }
                 offset += transactions.size();
                 everyPageRead = offset >= total;
