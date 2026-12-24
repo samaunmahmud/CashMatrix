@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A camt.053.001.02 statement written for the tests: one month of a UK current account, with the
+  things a real file throws at a parser. Every figure in it is made up.
+    - money out (DBIT) and money in (CRDT)
+    - an entry whose counterparty is named, one with only remittance text, one with neither
+    - an entry still pending (PDNG), which is not money that has moved
+    - a reference of NOTPROVIDED, which is not a reference
+    - a value date that differs from the booking date
+  Opening 1,250.00 + the booked entries (-12.99 - 64.20 + 2,100.00 - 850.00 - 9.99) = 2,412.82.
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>STMT-2026-11-GB</MsgId>
+      <CreDtTm>2026-12-01T06:00:00+00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>GB-CURRENT-2026-11</Id>
+      <CreDtTm>2026-12-01T06:00:00+00:00</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-11-01T00:00:00+00:00</FrDtTm>
+        <ToDtTm>2026-11-30T23:59:59+00:00</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id><IBAN>GB29NWBK60161331926819</IBAN></Id>
+        <Ccy>GBP</Ccy>
+        <Nm>Everyday Current Account</Nm>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="GBP">1250.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-01</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="GBP">2412.82</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-30</Dt></Dt>
+      </Bal>
+
+      <Ntry>
+        <AcctSvcrRef>NWB-20261103-0001</AcctSvcrRef>
+        <Amt Ccy="GBP">12.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <BkTxCd><Domn><Cd>PMNT</Cd></Domn></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NETFLIX-NOV</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>NETFLIX.COM</Nm></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Netflix monthly</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+
+      <Ntry>
+        <AcctSvcrRef>NWB-20261107-0002</AcctSvcrRef>
+        <Amt Ccy="GBP">64.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-07</Dt></BookgDt>
+        <ValDt><Dt>2026-11-08</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RmtInf><Ustrd>TESCO STORES 3411 LONDON</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+
+      <Ntry>
+        <Amt Ccy="GBP">2100.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-25</Dt></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <AcctSvcrRef>NWB-20261125-0003</AcctSvcrRef>
+              <EndToEndId>SALARY-NOV</EndToEndId>
+            </Refs>
+            <RltdPties><Dbtr><Nm>BRUNEL UNIVERSITY LONDON</Nm></Dbtr></RltdPties>
+            <RmtInf><Ustrd>SALARY NOV 2026</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+
+      <Ntry>
+        <AcctSvcrRef>NWB-20261126-0004</AcctSvcrRef>
+        <Amt Ccy="GBP">850.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-26</Dt></BookgDt>
+        <AddtlNtryInf>STANDING ORDER TO LANDLORD</AddtlNtryInf>
+      </Ntry>
+
+      <Ntry>
+        <AcctSvcrRef>NWB-20261128-0005</AcctSvcrRef>
+        <Amt Ccy="GBP">9.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><DtTm>2026-11-28T19:42:11+00:00</DtTm></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>SPOTIFY UK</Nm></Pty></Cdtr></RltdPties>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+
+      <Ntry>
+        <AcctSvcrRef>NWB-20261130-0006</AcctSvcrRef>
+        <Amt Ccy="GBP">42.50</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>PDNG</Cd></Sts>
+        <BookgDt><Dt>2026-11-30</Dt></BookgDt>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>PENDING CARD PAYMENT</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

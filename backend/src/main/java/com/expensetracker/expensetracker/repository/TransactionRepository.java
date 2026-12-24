@@ -13,5 +13,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findByBankAccountInOrderByTransactionDateDesc(List<BankAccount> bankAccounts);
     List<Transaction> findByBankAccountInAndTransactionDateBetween(List<BankAccount> bankAccounts, LocalDate from, LocalDate to);
     Optional<Transaction> findByPlaidTransactionId(String plaidTransactionId);
+    /** A statement entry already imported: its bank reference, in the account it belongs to. */
+    Optional<Transaction> findByBankAccountAndExternalRef(BankAccount bankAccount, String externalRef);
+
+    /** Everything already on the account over the statement's own period, for matching what has no reference. */
+    List<Transaction> findByBankAccountAndTransactionDateBetween(BankAccount bankAccount, LocalDate from, LocalDate to);
     Optional<Transaction> findByIdAndBankAccountUser(Long id, User user);
 }

@@ -40,6 +40,18 @@ public class Transaction {
     @Column(name = "user_category")
     private String userCategory;
 
+    /**
+     * The bank's own reference for this entry on a statement: its AccountServicerReference, or its
+     * EndToEndId where there is none. Null for a Plaid transaction, which has its own id above.
+     * Statements overlap by design, so this is what stops a second file importing the same money.
+     */
+    @Column(name = "external_ref", length = 140)
+    private String externalRef;
+
+    /** PLAID or STATEMENT. */
+    @Column(nullable = false, length = 16)
+    private String source = "PLAID";
+
     @Column(name = "transaction_date", nullable = false)
     private LocalDate transactionDate;
 
