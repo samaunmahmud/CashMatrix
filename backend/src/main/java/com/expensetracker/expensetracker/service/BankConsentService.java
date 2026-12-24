@@ -104,7 +104,7 @@ public class BankConsentService {
         consent.confirm(now);
         consents.save(consent);
         record(consent, BankConsentEvent.Type.RECONFIRMED, now,
-                describe(bankAccounts.findByUserAndPlaidItemId(user, consent.getPlaidItemId()).size()));
+                detail(bankAccounts.findByUserAndPlaidItemId(user, consent.getPlaidItemId()).size(), null));
         return consent;
     }
 
