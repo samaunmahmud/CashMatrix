@@ -28,7 +28,7 @@ public record AmendmentResponse(String what, String was, String now, BigDecimal 
                     + (change.getAmountChange() != null && change.getAmountChange().signum() > 0
                     ? ", which is what a card hold does when it settles." : ".");
             case DATE -> "The bank moved it from " + change.getOldValue() + " to " + change.getNewValue() + ".";
-            case NAME -> "The bank tidied the name up from \\"" + change.getOldValue() + "\\".";
+            case NAME -> "The bank tidied the name up from " + change.getOldValue() + ".";
             case PENDING -> "true".equals(change.getOldValue())
                     ? "It went through: it was pending until now." : "It went back to pending.";
             case WITHDRAWN -> "withdrawn".equals(change.getNewValue())
