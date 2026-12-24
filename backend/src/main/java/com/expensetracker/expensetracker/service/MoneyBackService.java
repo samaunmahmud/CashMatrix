@@ -109,7 +109,7 @@ public class MoneyBackService {
         refund.setPurchase(purchase);
         refund.setAmount(expected);
         refund.setAskedOn(today);
-        List<Transaction> since = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> since = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 bankAccountRepository.findByUser(user), purchase.getTransactionDate(), today);
         refund.setReceived(paymentFor(refund, since, usedBy(refunds)));
         return item(refundRepository.save(refund), today);
@@ -184,7 +184,7 @@ public class MoneyBackService {
     }
 
     private List<DoubleCharges.Pair> doubleCharges(User user, List<Refund> refunds, LocalDate today) {
-        List<Transaction> history = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> history = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 bankAccountRepository.findByUser(user), today.minusDays(HABIT_DAYS), today);
         Set<Long> settled = new HashSet<>(clearedRepository.findTransactionIds(user));
         refunds.forEach(refund -> settled.add(refund.getPurchase().getId()));

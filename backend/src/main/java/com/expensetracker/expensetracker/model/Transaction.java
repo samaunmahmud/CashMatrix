@@ -63,4 +63,12 @@ public class Transaction {
 
     @Column(name = "created_at", updatable = false)
     private Instant createdAt = Instant.now();
+
+    /**
+     * When the bank withdrew this transaction, if it has. A charge the bank takes back is kept
+     * rather than deleted — the user saw it, and a row that vanishes without a trace is how an app
+     * loses their trust — but it is left out of every total.
+     */
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
 }

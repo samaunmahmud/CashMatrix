@@ -28,10 +28,17 @@ function RowContent({ tx, currency, showAccount }) {
           <span className="tx-category">{categoryOf(tx)}</span>
           {showAccount && tx.accountName && <span className="tx-account">· {tx.accountName}</span>}
           {tx.pending && <span className="badge badge-pending">Pending</span>}
+          {tx.withdrawn && <span className="badge badge-withdrawn">Taken back</span>}
         </span>
         {tx.note && <span className="tx-note">{tx.note}</span>}
+        {/* The bank's own first figure, so a charge that grew does not look like our mistake. */}
+        {tx.amendedFrom != null && !tx.withdrawn && (
+          <span className="tx-note tx-amended">
+            Your bank first put this through as {formatMoney(Math.abs(tx.amendedFrom), currency)}.
+          </span>
+        )}
       </div>
-      <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}`}>
+      <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}${tx.withdrawn ? " tx-withdrawn" : ""}`}>
         {tx.amount < 0 ? "+" : "−"}
         {formatMoney(Math.abs(tx.amount), currency)}
       </span>

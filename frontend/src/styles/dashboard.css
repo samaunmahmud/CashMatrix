@@ -273,6 +273,11 @@
 .tx-sub { display: flex; align-items: center; gap: 8px; }
 .badge-pending { padding: 0 6px; background: var(--warn-soft); color: var(--warn); font-size: 0.6875rem; }
 
+/* A charge the bank has taken back: still on the statement, plainly no longer owed. */
+.badge-withdrawn { padding: 0 6px; background: var(--danger-soft); color: var(--danger); font-size: 0.6875rem; }
+.tx-amount.tx-withdrawn { text-decoration: line-through; color: var(--muted); }
+.tx-amended { color: var(--warn); }
+
 .spending-by { max-width: 260px; margin: -4px 0 16px; }
 .spending-by .segmented-options { margin-top: 0; }
 .spending-by span { padding: 6px; font-size: 0.8125rem; }

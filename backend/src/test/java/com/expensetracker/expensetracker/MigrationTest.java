@@ -85,7 +85,7 @@ class MigrationTest {
         assertThat(early.queryForObject("select plaid_access_token from bank_accounts", String.class)).startsWith("enc:v1:");
 
         start("early"); // starting again changes nothing
-        assertThat(early.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(5); // the baseline, V1, V2, V3 and V4
+        assertThat(early.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(6); // the baseline, V1, V2, V3, V4 and V5
     }
 
     /** Every column, key and check in the schema, without the names PostgreSQL or Hibernate made up for them. */

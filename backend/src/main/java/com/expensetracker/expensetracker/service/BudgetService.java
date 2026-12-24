@@ -167,7 +167,7 @@ public class BudgetService {
     private List<Transaction> transactionsBetween(User user, LocalDate from, LocalDate to) {
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         if (accounts.isEmpty()) return List.of();
-        return transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, to);
+        return transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, to);
     }
 
     private Budget find(User user, Long id) {

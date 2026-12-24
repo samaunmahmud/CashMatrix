@@ -223,6 +223,17 @@ function notifications(demo) {
 
 const GET = {
   "/accounts": (demo) => demo.accounts,
+  // One account whose balance the transactions cannot quite explain, which is what a real
+  // aggregation feed looks like more often than anyone admits.
+  "/accounts/checks": (demo) => [{
+    accountId: demo.accounts[0].id, verdict: "UNEXPLAINED",
+    reported: demo.accounts[0].currentBalance, expected: demo.accounts[0].currentBalance + 42.5,
+    difference: -42.5, movementsCounted: 9,
+    explanation: "£42.50 has left the account without a transaction we can see. That is usually a"
+      + " transfer between your own accounts, a charge the bank hasn't published yet, or a gap in"
+      + " what we were given. Nothing is lost: the next sync normally fills it in.",
+    checkedAt: demo.accounts[0].balanceUpdatedAt,
+  }],
   "/transactions": (demo) => [...demo.transactions].reverse(),
   "/calendar": (demo, { from, to }) => calendar(demo, from, to),
   "/calendar/events": (demo) => demo.events.map(({ id, title, type, amount, date, day, joinedOn = null, recurrence, ...rest }) => {
