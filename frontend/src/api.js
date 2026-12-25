@@ -174,6 +174,14 @@ export const budgetApi = {
   remove: (id) => api.delete(`/budgets/${id}`),
 };
 
+/** Cancellations, and whether the money actually stopped after each one. */
+export const cancellationApi = {
+  list: () => api.get("/cancellations"),
+  one: (id) => api.get(`/cancellations/${id}`),
+  record: (body) => api.post("/cancellations", body),
+  forget: (id) => api.delete(`/cancellations/${id}`),
+};
+
 export const insightsApi = {
   get: (months = 6) => api.get("/insights", { params: { months } }),
   balance: () => api.get("/insights/balance"),
