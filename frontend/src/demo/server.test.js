@@ -11,6 +11,8 @@ const get = (url, params) => {
 const sum = (list, of) => Math.round(list.reduce((t, x) => t + of(x), 0) * 100) / 100;
 
 // Ordinary days, and the awkward ones: leap day, month ends, New Year, payday itself.
+const round2 = (n) => Math.round(n * 100) / 100
+
 describe.each(["2026-12-22", "2027-01-01", "2028-02-29", "2027-03-31", "2027-05-28"])("the demo on %s", (today) => {
   beforeEach(() => vi.useFakeTimers({ now: new Date(`${today}T10:00:00`) }));
   afterEach(() => vi.useRealTimers());
@@ -41,12 +43,34 @@ describe.each(["2026-12-22", "2027-01-01", "2028-02-29", "2027-03-31", "2027-05-
   });
 
   it("answers everything else the pages ask for", () => {
-    for (const url of ["/accounts", "/calendar/events", "/goals", "/notifications", "/category-rules", "/passkeys", "/settings/notifications", "/subscriptions/suggestions"]) {
+    for (const url of ["/accounts", "/calendar/events", "/goals", "/notifications", "/category-rules", "/passkeys", "/settings/notifications", "/subscriptions/suggestions", "/insights/trough", "/cancellations"]) {
       expect(get(url)).toBeTruthy();
     }
     expect(get("/notifications").every((n) => parseISO(n.dueDate) && n.link)).toBe(true); // the page sorts and dates by it
     expect(get("/calendar/events").every((e) => e.nextDueDate >= today)).toBe(true);
     expect(get("/calendar", { from: today, to: addDays(today, 40) }).length).toBeGreaterThan(5);
+  });
+
+  it("checks each cancellation against the feed, and says which charges are owed", () => {
+    const cancellations = get("/cancellations");
+
+    expect(cancellations.length).toBeGreaterThan(0);
+    for (const one of cancellations) {
+      expect(one.cancelledOn <= today).toBe(true);
+      expect(one.summary).toBeTruthy();
+      // Every charge carries its reasoning and the period it pays for, so somebody can check it
+      // rather than trust it.
+      for (const charge of one.charges) {
+        expect(charge.why).toBeTruthy();
+        expect(charge.coversFrom < charge.coversUntil).toBe(true);
+        expect(["FOR_TIME_YOU_USED", "FINAL_AS_AGREED", "WORTH_ASKING", "AFTER_CANCELLING"]).toContain(charge.verdict);
+        expect(charge.on >= one.cancelledOn).toBe(true);
+      }
+      // What is plainly wrong and what is arguable are counted separately: adding them together
+      // would turn a firm claim into a vague one.
+      expect(one.owed).toBe(round2(one.charges.filter((c) => c.verdict === "AFTER_CANCELLING").reduce((sum, c) => sum + c.amount, 0)));
+      expect(one.arguable).toBe(round2(one.charges.filter((c) => c.verdict === "WORTH_ASKING").reduce((sum, c) => sum + c.amount, 0)));
+    }
   });
 });
 

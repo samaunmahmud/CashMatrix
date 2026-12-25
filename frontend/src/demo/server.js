@@ -5,6 +5,7 @@ import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
 import { buildAccount, CURRENT, datesOf, lastDayOf, payday } from "./data";
 import { assess, observe, options } from "./trough";
+import { read as readCancellation } from "./cancelled";
 
 const PACE_MONTHS = 3;
 const DAYS_AHEAD = 35;
@@ -163,6 +164,49 @@ function trough(demo) {
     })),
     notes,
   };
+}
+
+/**
+ * Cancellations on record, each checked against the feed.
+ *
+ * The demo cancels one subscription a while back and leaves the company still charging, because a
+ * demo that shows only the happy case does not show what the screen is for. The other is cancelled
+ * cleanly, so both outcomes are visible.
+ */
+function cancellations(demo) {
+  const { today } = demo;
+  const subs = bills(demo).filter((b) => b.type === "SUBSCRIPTION" && b.amount > 0);
+  if (subs.length === 0) return [];
+
+  const own = demo.transactions.filter((tx) => tx.accountId === CURRENT && isSpending(tx));
+  const chargesFor = (name, from) =>
+    own
+      .filter((tx) => tx.transactionDate >= from && tx.merchant.toLowerCase().includes(name.toLowerCase().split(" ")[0]))
+      .map((tx) => ({ on: tx.transactionDate, amount: Math.abs(tx.amount), description: tx.merchant }));
+
+  return subs.slice(0, 2).map((bill, i) => {
+    const cancelledOn = addDays(today, i === 0 ? -75 : -10);
+    const subscription = { name: bill.title, usualAmount: bill.amount, daysBetween: 30, billsInAdvance: true };
+    const cancellation = { on: cancelledOn, finalExpected: null, note: i === 0 ? "cancelled on their website, got a confirmation email" : "cancelled by phone" };
+    const report = readCancellation(subscription, cancellation, chargesFor(bill.title, cancelledOn));
+    return {
+      cancellationId: i + 1,
+      merchant: bill.title,
+      cancelledOn,
+      billsInAdvance: true,
+      note: cancellation.note,
+      charges: report.charges.map((j) => ({
+        on: j.charge.on, amount: pence(j.charge.amount), description: j.charge.description,
+        verdict: j.verdict, coversFrom: j.coversFrom, coversUntil: j.coversUntil, why: j.why,
+      })),
+      owed: report.owed,
+      arguable: report.arguable,
+      wrongCount: report.wrongCount,
+      arguableCount: report.arguableCount,
+      summary: report.summary,
+      limitation: report.limitation,
+    };
+  });
 }
 
 function insights(demo, count) {
@@ -346,6 +390,7 @@ const GET = {
   "/insights": (demo, { months = 6 }) => insights(demo, months),
   "/insights/balance": (demo) => balance(demo),
   "/insights/trough": (demo) => trough(demo),
+  "/cancellations": (demo) => cancellations(demo),
   "/insights/summary": (demo, { month }) => summary(demo, month),
   "/budgets": (demo, { month }) => budgetOverview(demo, month),
   "/sharing/balances": (demo) => demo.balances,
