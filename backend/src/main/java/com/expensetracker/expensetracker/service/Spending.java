@@ -11,6 +11,10 @@ import java.util.TreeMap;
  * The rules for what counts as spending, shared by budgets and insights so they
  * always agree with each other (and with the chart on the home screen).
  *
+ * Public because the cancellation check in service.cancelled needs the same rule. Copying the
+ * predicate into another package would be the start of two definitions of "spending" that drift
+ * apart, which is the thing this class exists to prevent.
+ *
  * Plaid reports money leaving an account as a positive amount and money arriving
  * as a negative one. Pending transactions count: the money is already spoken for.
  *
@@ -19,14 +23,14 @@ import java.util.TreeMap;
  * live with is not their spending, and a budget that says otherwise is wrong in a
  * direction that matters.
  */
-final class Spending {
+public final class Spending {
 
     static final String UNCATEGORISED = "Uncategorised";
 
     private Spending() {
     }
 
-    static boolean isSpending(Transaction tx) {
+    public static boolean isSpending(Transaction tx) {
         return tx.getAmount().signum() > 0;
     }
 
