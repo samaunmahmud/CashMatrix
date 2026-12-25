@@ -10,6 +10,7 @@ import com.expensetracker.expensetracker.model.EventType;
 import com.expensetracker.expensetracker.model.Recurrence;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.CalendarEventRepository;
+import com.expensetracker.expensetracker.repository.CancellationRepository;
 import com.expensetracker.expensetracker.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class CalendarService {
 
     private final CalendarEventRepository eventRepository;
     private final NotificationRepository notificationRepository;
+    private final CancellationRepository cancellationRepository;
     private final GoalService goalService;
     private final Clock clock;
 
@@ -129,6 +131,9 @@ public class CalendarService {
     public void delete(User user, Long id) {
         CalendarEvent event = find(user, id);
         notificationRepository.deleteByEvent(event);
+        // Unlinked, not deleted. A reminder is housekeeping; a record that somebody cancelled a
+        // subscription is their evidence, and it has to outlive the diary entry.
+        cancellationRepository.unlinkEvent(event);
         eventRepository.delete(event);
     }
 

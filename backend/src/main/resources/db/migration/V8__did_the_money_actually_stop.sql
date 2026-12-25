@@ -19,7 +19,12 @@ CREATE TABLE cancellations (
     user_id            bigint       NOT NULL REFERENCES users (id),
     -- The calendar entry for the subscription, when there is one. Null is allowed: somebody can
     -- cancel something the app never spotted, and refusing to record that would be perverse.
-    event_id           bigint       REFERENCES calendar_events (id) ON DELETE SET NULL,
+    --
+    -- No ON DELETE clause, because the schema check compares this against what the entities
+    -- describe and Hibernate declares none. Deleting a calendar entry unlinks its cancellations in
+    -- CalendarService instead, which is the behaviour wanted anyway: a cancellation record is
+    -- somebody's evidence that they cancelled, and it has to outlive the diary entry.
+    event_id           bigint       REFERENCES calendar_events (id),
     -- What the charge is called on the statement, which is how later charges are recognised.
     merchant           varchar(120) NOT NULL,
     usual_amount       numeric(12, 2) NOT NULL,
