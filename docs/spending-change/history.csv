@@ -1,0 +1,19 @@
+# Monthly totals per category for the months before the two being compared, oldest first. They are what the
+# "usual swing" is measured from: the median absolute month-to-month change. Categories with fewer than three
+# months here have no usual swing, and their change is never called unusual.
+# Columns: category,month,total
+category,month,total
+Groceries,2026-04,214.80
+Groceries,2026-05,228.35
+Groceries,2026-06,205.60
+Transport,2026-04,72.00
+Transport,2026-05,72.00
+Transport,2026-06,90.00
+Eating out,2026-04,68.00
+Eating out,2026-05,75.00
+Eating out,2026-06,71.00
+Utilities,2026-04,84.10
+Utilities,2026-05,85.60
+Utilities,2026-06,86.30
+Subscriptions,2026-05,12.99
+Subscriptions,2026-06,12.99
