@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="Java 17" src="https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="Spring Boot 3.3" src="https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring Boot 4.1" src="https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
@@ -39,21 +39,29 @@
 ## Highlights
 
 - **Bank connections** through Plaid (UK banks by default), with up to two years of history on the first import and a background sync every four hours
+- **A bank Plaid doesn't cover**: import a camt.053 statement (the ISO 20022 file every bank can export) into an account of its own. Importing the same file twice adds nothing, entries the bank hasn't booked are left out, and if the file's own opening and closing balances disagree with the entries between them, it says so
 - **A clear picture of your money**: balance after card debt, spending by category or retailer, and month-by-month trends compared with last month
 - **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
 - **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending, built in the browser
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
 - **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
 - **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
+- **The gap before payday**: the stripes draw one line through your average day's spending, and a line built from an average is beaten about half the time — so being shown a comfortable low point says nothing about how often it goes wrong. This runs the same forecast 4,000 times on spending drawn from your own record and gives the chance of going under, with a middle case and a one-in-twenty case either side. Then the part worth acting on: which bill is tipping it over, and what moving it to just after payday would do. Rent, loans and council tax are shown but never suggested, because nobody will move those for you. The run is seeded, so the answer is the same all day. [docs/the-gap-before-payday.md](docs/the-gap-before-payday.md)
+- **Money you're owed**: mark a purchase as "expecting a refund" and it tells you when the money arrives, if less came back than it should, or if two weeks go by without it. It also asks about charges that look like the same purchase taken twice
+- **Still time to cancel**: say a subscription began with a free trial, or that you've just signed up, and it tells you before the first payment, and again two days before a payment can no longer be undone. It counts the 14 days the UK gives on contracts made from [1 January 2027](https://www.gov.uk/government/publications/subscription-contracts)
+- **Did the money stop?**: cancelling is the easy half. Record that you cancelled — the date, and what you were told, in your words — and CashMatrix checks the bank feed against it. The distinction it is built on is that a charge after a cancellation is **not** automatically wrong: whether it buys time nobody will use or pays for time you did use turns on whether the service bills for the month ahead or the month just gone, so that is asked for rather than guessed. What is plainly wrong and what is worth asking about are counted separately, because merging them turns a firm claim into a vague one. Every charge shows the period it pays for and the reasoning, so you can check it rather than take our word for it. [docs/did-the-money-actually-stop.md](docs/did-the-money-actually-stop.md)
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
 - **Regular saving**: £50 every week or month on your calendar, with the date you'll reach the goal; recorded for you if you have a standing order, or a nudge on the day if not
 - **Monthly summary**: "Your September" with spending against the month before, where it went, biggest purchases, budgets kept and money saved, sent early each month
+- **When the bank stops talking**: a connection that has broken says so, on the home page, with how old the figures are and a one-minute fix that keeps your history. Open banking consent lapses on a timer, so you are asked to renew a week before it does rather than told after it has. Nothing is hidden while a bank is down — everything already imported still works, it is just dated
+- **Split a bill with the people you live with**: a flatshare's groceries go through one person's card, so a transaction can be split evenly or by named amounts and every total counts your own share rather than the whole bill. A running balance says who owes what, and records money that has actually changed hands. The people are names, not accounts: nothing here messages anybody or asks them for money
 - **Every transaction in one place**: search and filter across all accounts, re-file a transaction under your own category, add a note, and export to CSV for a spreadsheet
 - **Category rules**: "always file Tesco under Groceries" re-files past transactions from that retailer and new ones as they sync
 - **Payment calendar** for bills, subscriptions and tasks, with repeats and a reminder before each one
 - **Alerts** in the app, by email and as push notifications on your phone, including money in and out
+- **Bank sharing that expires**: every connection needs your say-so again every 90 days, as the rules for account information services require. CashMatrix warns you before, stops reading if you don't, and deleting a connection deletes its data ([how and why](docs/open-banking-consent.md))
 - **Passkey login** with fingerprint or face (WebAuthn)
 - **Works on phones**: responsive layout with a bottom navigation bar, installable to the Home Screen
 - **Dark mode** that follows your device, or pick light or dark in Settings
@@ -64,6 +72,11 @@
 £800 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
 
 <img src="docs/screenshots/can-i-afford-it.png" alt="Typing £800 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
+
+### Money you're owed
+A charge that looks like a double, and a refund that's still to come. Small amounts and things you often buy twice, like a train there and back, aren't asked about.
+
+<img src="docs/screenshots/money-back.png" alt="A question about Trainline charging twice, and a refund from Amazon after 8 days" width="900">
 
 ### Accounts and statements
 Every account has a searchable statement grouped by day, with money in / money out filters and pending labels.
@@ -118,6 +131,7 @@ flowchart LR
     U[Browser / phone<br>React PWA] -- REST + JWT --> API[Spring Boot API]
     API -- JPA --> DB[(PostgreSQL)]
     API -- accounts, transactions --> P[Plaid]
+    U -- camt.053 statement file --> API
     API -- email --> SMTP[SMTP server]
     API -- Web Push --> WP[Browser push services]
     S[Scheduled jobs:<br>bank sync, reminders, budget and price alerts] --> API
@@ -125,16 +139,18 @@ flowchart LR
 
 - The **React** frontend talks to a stateless **Spring Boot** REST API using JWTs (or passkeys to sign in).
 - The API links banks through **Plaid**, stores accounts and transactions in **PostgreSQL**, and never sends the Plaid access token to the browser.
+- A bank Plaid does not cover comes in as a **camt.053 statement file** ([`Camt053Parser`](backend/src/main/java/com/expensetracker/expensetracker/service/Camt053Parser.java)), which makes an account of its own that the bank sync leaves alone. The parser reads elements by local name, so every version of the message from camt.053.001.02 to .13 works, and it refuses DTDs outright: a statement is a file from outside, and the oldest XML trick there is points an entity at a file on the server.
 - **The demo** answers the same requests in the browser ([`frontend/src/demo`](frontend/src/demo)), so it needs no server. The trade-off is that its sums are written twice, once in Java and once in JavaScript; tests check the demo's reports against its own transactions.
+- **Database changes** are numbered SQL files in [`backend/src/main/resources/db/migration`](backend/src/main/resources/db/migration), run by Flyway when the API starts. Hibernate only checks that the tables match the code, and the API doesn't start if they don't. To change a table, add the next `V<n>__what_changes.sql`; never edit one that has been released.
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
 
 ## Tech stack
 
 | Area | Technology |
 |---|---|
-| Backend | Java 17, Spring Boot 3.3, Spring Security, Spring Data JPA, WebFlux client |
+| Backend | Java 17, Spring Boot 4.1, Spring Security, Spring Data JPA, WebFlux client |
 | Auth | JWT, BCrypt, passkeys (Yubico `webauthn-server-core`) |
-| Data | PostgreSQL (H2 for tests) |
+| Data | PostgreSQL, Flyway migrations (tests run on H2 and on PostgreSQL) |
 | Banking | Plaid (Link, transactions, balances) |
 | Notifications | Spring Mail, Web Push with VAPID |
 | Frontend | React 19, Vite, React Router, Axios, `react-plaid-link` |
@@ -184,11 +200,11 @@ flowchart LR
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                  # 140+ tests, in-memory database
+cd backend && ./mvnw test                  # 290+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
-GitHub Actions runs both on every push and pull request.
+GitHub Actions runs both on every push and pull request, and runs the backend tests a second time on a real PostgreSQL built by the migrations. There it also starts the app on a database made by an early version and checks that it ends up the same as a new one, with its data kept.
 
 ## Deploying
 
@@ -199,6 +215,7 @@ The API and database go on Render (`render.yaml`) and the frontend on Vercel (`f
 - Passwords are hashed with BCrypt; sessions use JWTs that expire after a day, and a stale token can never block logging in.
 - Ten password tries per email address in 15 minutes, counted before the password is checked so parallel guesses can't slip through. The answer is the same whether or not the account exists. A stranger could use up someone's tries; a passkey still signs them in.
 - Plaid access tokens are encrypted in the database (AES-256-GCM) and stay on the server. The API only accepts browser requests from the app's own address.
+- Reading a bank needs a live consent, not just a token: connections lapse after 90 days unless you confirm them, and a lapsed or withdrawn connection is never asked about. Disconnecting one deletes the accounts and transactions it covered, keeping only the record that permission was given and withdrawn. See [docs/open-banking-consent.md](docs/open-banking-consent.md).
 - Push notifications are only sent to real browser push services, and passkey challenges expire after five minutes.
 - Secrets come from environment variables; none are stored in the repository.
 

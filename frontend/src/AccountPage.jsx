@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { accountApi, transactionApi } from "./api";
 import { AccountSummary } from "./components/AccountCard";
+import BalanceCheckNotice from "./components/BalanceCheckNotice";
 import { ChevronLeftIcon, SearchIcon } from "./components/Icons";
 import { TransactionRows } from "./components/TransactionList";
 import { categoryOf, knownCategories } from "./categories";
@@ -35,6 +36,7 @@ export default function AccountPage() {
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(PAGE);
   const [reloadKey, setReloadKey] = useState(0);
+  const [balanceCheck, setBalanceCheck] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +48,11 @@ export default function AccountPage() {
         setError(false);
       })
       .catch(() => active && setError(true));
+    // Whether the figures add up is worth knowing but not worth failing the page over.
+    accountApi
+      .checks()
+      .then((checks) => active && setBalanceCheck(checks.data.find((c) => String(c.accountId) === id) ?? null))
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -58,8 +65,11 @@ export default function AccountPage() {
         .filter((tx) => matches(tx, query.trim())),
     [transactions, filter, query]
   );
-  const totalOut = shown.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
-  const totalIn = shown.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
+  // A charge the bank took back stays on the statement, struck through, but it is no longer money
+  // spent, so it does not belong in the totals under it.
+  const counted = shown.filter((tx) => !tx.withdrawn);
+  const totalOut = counted.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
+  const totalIn = counted.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
   const currency = account?.currency;
   const earliest = transactions?.length ? transactions[transactions.length - 1].transactionDate : null;
   const categories = useMemo(() => knownCategories(transactions ?? []), [transactions]);
@@ -89,6 +99,7 @@ export default function AccountPage() {
         <>
           <h1 className="sr-only">{account.name}</h1>
           <div className="account-hero"><AccountSummary account={account} /></div>
+          <BalanceCheckNotice check={balanceCheck} currency={account.currency} />
 
           <section className="card" aria-labelledby="statement-title">
             <div className="card-header">
@@ -129,7 +140,7 @@ export default function AccountPage() {
 
             {transactions && shown.length > 0 && (
               <p className="statement-totals" role="status">
-                {shown.length} transaction{shown.length === 1 ? "" : "s"}
+                {counted.length} transaction{counted.length === 1 ? "" : "s"}
                 {totalOut > 0 && <> · <strong>{formatMoney(totalOut, currency)}</strong> out</>}
                 {totalIn > 0 && <> · <strong className="tx-in">{formatMoney(totalIn, currency)}</strong> in</>}
               </p>

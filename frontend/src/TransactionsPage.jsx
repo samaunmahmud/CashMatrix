@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { accountApi, transactionApi } from "./api";
+import { accountApi, moneyBackApi, sharingApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { DownloadIcon, SearchIcon } from "./components/Icons";
+import MoneyBack from "./components/MoneyBack";
+import WhoOwesWhat from "./components/WhoOwesWhat";
 import { TransactionRows } from "./components/TransactionList";
 import { transactionsCsv, downloadFile } from "./csv";
 import { addDays, addMonths, monthISO, monthLabel, todayISO } from "./dates";
@@ -47,6 +49,8 @@ export default function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState(null); // null while loading
+  const [moneyBack, setMoneyBack] = useState(null);
+  const [balances, setBalances] = useState(null);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [limit, setLimit] = useState(PAGE);
@@ -82,6 +86,9 @@ export default function TransactionsPage() {
         setError(false);
       })
       .catch(() => active && setError(true));
+    // An extra: the page is just as useful without it.
+    moneyBackApi.get().then((res) => active && setMoneyBack(res.data)).catch(() => {});
+    sharingApi.balances().then((res) => active && setBalances(res.data)).catch(() => {});
     return () => {
       active = false;
     };
@@ -103,8 +110,14 @@ export default function TransactionsPage() {
       .map((tx) => ({ ...tx, accountName: accountNames.get(tx.accountId) }));
   }, [transactions, accountId, direction, category, period, query, accountNames]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totalOut = shown.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
-  const totalIn = shown.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
+  // A charge the bank took back stays on the statement, struck through, but it is no longer money
+  // spent, so it does not belong in the totals under it.
+  const counted = shown.filter((tx) => !tx.withdrawn);
+  // A split bill counts for the user's own share. The whole amount left their account, but the
+  // rest of it belongs to the people they live with, and a total that says otherwise is wrong.
+  const mine = (tx) => (tx.yourShare == null ? tx.amount : tx.yourShare);
+  const totalOut = counted.reduce((sum, tx) => (tx.amount > 0 ? sum + mine(tx) : sum), 0);
+  const totalIn = counted.reduce((sum, tx) => (tx.amount < 0 ? sum - mine(tx) : sum), 0);
   const filtered = Boolean(query || category || accountId || direction !== "all" || period !== "all");
 
   const editor = useTransactionEditing({
@@ -113,6 +126,7 @@ export default function TransactionsPage() {
     currency,
     categories,
     accountNameOf: (tx) => accountNames.get(tx.accountId),
+    housemates: balances ?? [],
   });
 
   const exportCsv = () => {
@@ -142,6 +156,24 @@ export default function TransactionsPage() {
           <button type="button" className="link-button" onClick={() => setReloadKey((key) => key + 1)}>Try again</button>
         </div>
       )}
+
+      <MoneyBack
+        data={moneyBack}
+        currency={currency}
+        onChanged={(message) => {
+          setReloadKey((key) => key + 1);
+          editor.say(message);
+        }}
+      />
+
+      <WhoOwesWhat
+        balances={balances}
+        currency={currency}
+        onSettled={() => {
+          setReloadKey((key) => key + 1);
+          editor.say("Settlement recorded");
+        }}
+      />
 
       <section className="card" aria-labelledby="all-tx-title">
         <h2 id="all-tx-title" className="sr-only">Filters and results</h2>
@@ -227,7 +259,7 @@ export default function TransactionsPage() {
         {transactions && (
           <div className="statement-totals-row">
             <p className="statement-totals" role="status">
-              {shown.length} transaction{shown.length === 1 ? "" : "s"}
+              {counted.length} transaction{counted.length === 1 ? "" : "s"}
               {totalOut > 0 && <> · <strong>{formatMoney(totalOut, currency)}</strong> out</>}
               {totalIn > 0 && <> · <strong className="tx-in">{formatMoney(totalIn, currency)}</strong> in</>}
             </p>

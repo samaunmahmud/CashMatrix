@@ -52,7 +52,7 @@ public class SpendingInsightsService {
 
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         List<Transaction> transactions = accounts.isEmpty() ? List.of()
-                : transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, thisMonth.atEndOfMonth());
+                : transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, thisMonth.atEndOfMonth());
         if (transactions.isEmpty()) {
             return new SpendingInsights(List.of(), BigDecimal.ZERO, null, List.of(), null, null);
         }

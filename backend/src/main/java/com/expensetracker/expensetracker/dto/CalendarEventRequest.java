@@ -30,6 +30,9 @@ public class CalendarEventRequest {
     @NotNull(message = "Date is required")
     private LocalDate startDate;
 
+    // Optional, subscriptions only: the day the user signed up. The date above is then the first payment.
+    private LocalDate joinedOn;
+
     // Optional: defaults to NONE (one-off).
     private Recurrence recurrence;
 

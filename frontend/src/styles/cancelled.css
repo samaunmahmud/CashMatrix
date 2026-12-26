@@ -1,0 +1,113 @@
+/* Did the money stop? Cancellations checked against the bank feed. */
+
+.cancelled { margin-top: 1rem; display: grid; gap: 0.85rem; }
+
+.cancelled h2 { margin: 0; font-size: 1rem; letter-spacing: 0.01em; }
+
+.cancelled-one {
+  padding: 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand);
+  background: var(--surface);
+}
+
+.cancelled-trouble { border-left-color: var(--danger); }
+
+.cancelled-one h3 { margin: 0; font-size: 0.95rem; }
+
+.cancelled-when {
+  margin: 0.1rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.cancelled-summary {
+  margin: 0.7rem 0 0;
+  line-height: 1.55;
+}
+
+.cancelled-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0.85rem 0 0;
+}
+
+.cancelled-totals dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.cancelled-totals dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cancelled-totals .cancelled-wrong { color: var(--danger); }
+
+.cancelled-note {
+  margin: 0.85rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.charges {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.charge {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border-left: 3px solid var(--line);
+}
+
+.charge-wrong { border-left-color: var(--danger); }
+.charge-asking { border-left-color: var(--warn); }
+
+.charge-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.charge-when { font-weight: 600; }
+.charge-amount { font-weight: 650; }
+
+.charge-verdict {
+  margin-left: auto;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.charge-why {
+  margin: 0.3rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.cancelled-limitation {
+  margin: 0.85rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}

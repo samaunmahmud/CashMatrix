@@ -109,7 +109,7 @@ public class CategoryRuleService {
     private int refile(User user, String key, String category, Long exceptId) {
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         int changed = 0;
-        for (Transaction other : transactionRepository.findByBankAccountInOrderByTransactionDateDesc(accounts)) {
+        for (Transaction other : transactionRepository.findByBankAccountInAndWithdrawnAtIsNullOrderByTransactionDateDesc(accounts)) {
             if (other.getId().equals(exceptId) || !key.equals(keyOf(other.getName()))) continue;
             if (Objects.equals(other.getUserCategory(), category)) continue;
             other.setUserCategory(category);

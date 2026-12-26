@@ -46,3 +46,124 @@
 .rule-text { display: flex; flex: 1; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .rule-list .icon-btn { width: 36px; height: 36px; }
 .settings-page .icon-btn-danger:hover { background: var(--danger-soft); border-color: var(--danger-soft-hover); }
+
+/* ---------------------------------------------------------------- bank consents */
+
+.consent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.consent-item {
+  border: 1px solid var(--border, #e3e3e0);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.consent-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.consent-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.consent-pill {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Never colour alone: each pill's words already say what it means. */
+.consent-pill-ok { background: #e7f4ec; color: #19653a; }
+.consent-pill-warn { background: #fdf1dc; color: #7a4e07; }
+.consent-pill-stopped { background: #fbe5e5; color: #8a1f1f; }
+.consent-pill-off { background: #ececeb; color: #4a4a48; }
+
+.consent-what summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.consent-what ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  color: var(--muted, #5d5d58);
+}
+
+.consent-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.consent-confirm {
+  border: 1px solid #e7bdbd;
+  background: #fdf5f5;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.consent-confirm p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.consent-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  border-top: 1px dashed var(--border, #e3e3e0);
+  padding-top: 0.6rem;
+}
+
+.consent-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--accent, #9a3412);
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+@media (prefers-color-scheme: dark) {
+  .consent-pill-ok { background: #16321f; color: #9fd9b4; }
+  .consent-pill-warn { background: #3a2c10; color: #f0ca7e; }
+  .consent-pill-stopped { background: #3b1717; color: #f0a2a2; }
+  .consent-pill-off { background: #2a2a28; color: #b6b6b2; }
+  .consent-confirm { background: #2b1b1b; border-color: #5a2d2d; }
+}

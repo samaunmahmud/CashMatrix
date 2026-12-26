@@ -2,6 +2,7 @@ package com.expensetracker.expensetracker.config;
 
 import com.expensetracker.expensetracker.security.DemoReadOnlyFilter;
 import com.expensetracker.expensetracker.security.JwtAuthFilter;
+import org.springframework.http.HttpMethod;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -52,6 +53,10 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
+                // The provider signs its webhooks rather than carrying a session, so this one
+                // endpoint has no login in front of it. Its signature check is not optional:
+                // see PlaidWebhookController and WebhookVerifier.
+                .requestMatchers(HttpMethod.POST, "/api/plaid/webhook").permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
@@ -70,8 +75,7 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }

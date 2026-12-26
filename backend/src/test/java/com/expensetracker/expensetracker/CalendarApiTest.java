@@ -1,11 +1,11 @@
 package com.expensetracker.expensetracker;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -45,9 +45,9 @@ class CalendarApiTest {
         JsonNode entries = getJson("/api/calendar?from=2026-09-01&to=2026-11-30");
 
         assertThat(entries).hasSize(3);
-        assertThat(entries.get(0).get("date").asText()).isEqualTo("2026-09-25");
-        assertThat(entries.get(1).get("date").asText()).isEqualTo("2026-10-25");
-        assertThat(entries.get(2).get("date").asText()).isEqualTo("2026-11-25");
+        assertThat(entries.get(0).get("date").asString()).isEqualTo("2026-09-25");
+        assertThat(entries.get(1).get("date").asString()).isEqualTo("2026-10-25");
+        assertThat(entries.get(2).get("date").asString()).isEqualTo("2026-11-25");
         assertThat(entries.get(0).get("amount").decimalValue()).isEqualByComparingTo("9.99");
     }
 
@@ -56,7 +56,7 @@ class CalendarApiTest {
         // Started 20 Jan 2025, monthly: 20 Sep 2026 is an occurrence and "today".
         JsonNode created = create(event("Gym", "SUBSCRIPTION", "2025-01-20", "MONTHLY", 1, "30.00"));
 
-        assertThat(created.get("nextDueDate").asText()).isEqualTo("2026-09-20");
+        assertThat(created.get("nextDueDate").asString()).isEqualTo("2026-09-20");
     }
 
     @Test
@@ -66,8 +66,8 @@ class CalendarApiTest {
 
         JsonNode entries = getJson("/api/calendar?from=2026-09-01&to=2026-09-30");
 
-        assertThat(entries.get(0).get("title").asText()).isEqualTo("Alpha");
-        assertThat(entries.get(1).get("title").asText()).isEqualTo("Zebra");
+        assertThat(entries.get(0).get("title").asString()).isEqualTo("Alpha");
+        assertThat(entries.get(1).get("title").asString()).isEqualTo("Zebra");
     }
 
     // --- completing -----------------------------------------------------------
@@ -78,7 +78,7 @@ class CalendarApiTest {
 
         JsonNode after = postJson("/api/calendar/events/" + id + "/complete");
 
-        assertThat(after.get("nextDueDate").asText()).isEqualTo("2026-10-25");
+        assertThat(after.get("nextDueDate").asString()).isEqualTo("2026-10-25");
         assertThat(after.get("completed").asBoolean()).isFalse();
 
         JsonNode entries = getJson("/api/calendar?from=2026-09-01&to=2026-10-31");
@@ -102,8 +102,8 @@ class CalendarApiTest {
 
         JsonNode edited = putJson("/api/calendar/events/" + id, event("Rent (flat)", "PAYMENT", "2026-09-25", "MONTHLY", 3, "800.00"));
 
-        assertThat(edited.get("title").asText()).isEqualTo("Rent (flat)");
-        assertThat(edited.get("nextDueDate").asText()).isEqualTo("2026-10-25");
+        assertThat(edited.get("title").asString()).isEqualTo("Rent (flat)");
+        assertThat(edited.get("nextDueDate").asString()).isEqualTo("2026-10-25");
     }
 
     @Test
@@ -113,7 +113,7 @@ class CalendarApiTest {
 
         JsonNode edited = putJson("/api/calendar/events/" + id, event("Rent", "PAYMENT", "2026-09-28", "MONTHLY", 3, "800.00"));
 
-        assertThat(edited.get("nextDueDate").asText()).isEqualTo("2026-09-28");
+        assertThat(edited.get("nextDueDate").asString()).isEqualTo("2026-09-28");
     }
 
     // --- validation -----------------------------------------------------------
@@ -174,10 +174,10 @@ class CalendarApiTest {
 
         assertThat(first).hasSize(1);
         assertThat(second).as("no duplicate on the second look").hasSize(1);
-        assertThat(first.get(0).get("title").asText()).isEqualTo("Council tax due in 2 days");
+        assertThat(first.get(0).get("title").asString()).isEqualTo("Council tax due in 2 days");
         // The pound sign is left out: MockMvc reads the body as ISO-8859-1 unless told otherwise.
-        assertThat(first.get(0).get("message").asText()).endsWith("150.00 payment due on Tue 22 Sept.");
-        assertThat(first.get(0).get("message").asText()).contains("150.00");
+        assertThat(first.get(0).get("message").asString()).endsWith("150.00 payment due on Tue 22 Sept.");
+        assertThat(first.get(0).get("message").asString()).contains("150.00");
         assertThat(first.get(0).get("read").asBoolean()).isFalse();
     }
 
@@ -227,7 +227,7 @@ class CalendarApiTest {
                         .content(json.writeValueAsString(body)))
                 .andExpect(status().isOk())
                 .andReturn();
-        return json.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return json.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 
     private Map<String, Object> event(String title, String type, String startDate,
