@@ -62,6 +62,7 @@ This is the backend for CashMatrix, my expense tracker app, a full-stack portfol
 | POST | `/api/goals/{id}/contributions` | Yes | Record money added (`{"amount": 50}`) or taken out (negative) |
 | GET | `/api/insights/summary?month=yyyy-MM` | Yes | A look back at one month (default last month): spending against the month before, top categories, biggest purchases, budgets, money saved |
 | GET | `/api/insights?months=6` | Yes | Spending per month (1 to 12 months) and this month against last, overall and by category |
+| GET | `/api/insights/changes?month=yyyy-MM` | Yes | Why spending changed against the month before (default the month in progress): each category's change split into paying more often and paying more each time |
 | GET | `/api/notifications` | Yes | Latest 50 notifications (also refreshes the caller's reminders and budget alerts) |
 | GET | `/api/notifications/unread-count` | Yes | Number of unread notifications, for a badge |
 | POST | `/api/notifications/{id}/read` | Yes | Mark one notification read |
@@ -96,6 +97,8 @@ A budget is a monthly limit for one category. Spending is money out (Plaid's pos
 Budget alerts appear alongside calendar reminders and go out by email and push the same way. There is at most one "nearly used" and one "over" alert per budget per month, and none of the "nearly used" kind once a budget is already over. Budgets are checked by the hourly job, after each sync, when a budget is saved, and when the user opens their alerts.
 
 Suggested budgets are the user's average month in each category they spend in but haven't budgeted for, rounded up to the next 5. The average uses the last three complete months the synced history fully covers. Someone with only part of a month synced gets this month so far instead.
+
+Why a category changed is reported separately from what it came to. Spending is payments times average payment, so a month-on-month change splits into the part explained by paying more or fewer times and the part explained by each payment costing more. The leftover cross-term is split evenly between the two, which is the symmetric (Shapley) decomposition and the only one that leaves nothing over, so the two effects always add back up to the change. A change is flagged as unusual only when it exceeds that category's median absolute month-to-month change, measured over the whole months the synced history covers, and a category with fewer than three such months is not judged at all. The figures are held to a worked example whose numbers come from an independent Python implementation, not from the Java ([docs/spending-change.md](../docs/spending-change.md)).
 
 Insights leave out months before the earliest synced transaction instead of showing them as zero. A month the history only partly covers is marked `partial`, and so is the current month. The "same time last month" figure is `null` when the history doesn't reach back to the start of last month.
 

@@ -3,6 +3,7 @@ import { usePlaidLink } from "react-plaid-link";
 import { Link } from "react-router-dom";
 import { accountApi, budgetApi, calendarApi, goalApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
+import { monthLabel } from "./dates";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
@@ -11,6 +12,7 @@ import BudgetsGlance from "./components/BudgetsGlance";
 import EventDialog from "./components/EventDialog";
 import GoalsGlance from "./components/GoalsGlance";
 import MonthlyTrend from "./components/MonthlyTrend";
+import SpendingChange from "./components/SpendingChange";
 import QuickActions from "./components/QuickActions";
 import SpendingDonut from "./components/SpendingDonut";
 import SubscriptionSuggestions from "./components/SubscriptionSuggestions";
@@ -37,6 +39,7 @@ export default function DashboardPage() {
   const [upcoming, setUpcoming] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
+  const [changes, setChanges] = useState(null);
   const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
@@ -76,6 +79,9 @@ export default function DashboardPage() {
     insightsApi.balance()
       .then((res) => active && setBalanceAhead(res.data || null)) // empty when there is no balance to start from
       .catch(() => active && setBalanceAhead(null));
+    insightsApi.changes()
+      .then((res) => active && setChanges(res.data))
+      .catch(() => {});
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
       .catch(() => {});
@@ -296,6 +302,16 @@ export default function DashboardPage() {
                 <Link to="/summary" className="see-all">Last month in detail</Link>
               </div>
               <MonthlyTrend insights={insights} currency={currency} />
+            </section>
+          )}
+
+          {connected && changes && (
+            <section className="card" aria-labelledby="change-title">
+              <div className="card-header">
+                <h2 id="change-title">Why it changed</h2>
+                <span className="muted">{monthLabel(changes.after, true)} against {monthLabel(changes.before, true)}</span>
+              </div>
+              <SpendingChange changes={changes} currency={currency} />
             </section>
           )}
 

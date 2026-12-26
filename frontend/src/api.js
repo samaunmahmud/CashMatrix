@@ -126,6 +126,7 @@ export const budgetApi = {
 export const insightsApi = {
   get: (months = 6) => api.get("/insights", { params: { months } }),
   balance: () => api.get("/insights/balance"),
+  changes: (month) => api.get("/insights/changes", { params: month ? { month } : {} }),
   summary: (month) => api.get("/insights/summary", { params: month ? { month } : {} }),
 };
 

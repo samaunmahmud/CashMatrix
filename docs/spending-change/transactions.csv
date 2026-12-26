@@ -1,0 +1,41 @@
+# A worked example for the spending-change breakdown. Fictional transactions on a fictional account.
+# Columns: date,category,amount
+# Plaid's sign convention: money leaving the account is positive, money arriving is negative. The negative
+# rows are here on purpose, to check that income is not counted as spending.
+#
+# The categories are chosen to cover each case the breakdown has to handle:
+#   Groceries      more shops AND each shop dearer  -> both causes pull the same way
+#   Transport      fewer journeys, each one dearer  -> the causes pull against each other
+#   Eating out     same number of meals, dearer     -> how much only
+#   Utilities      one bill either way, dearer       -> how much only, on a single payment
+#   Subscriptions  unchanged                         -> no change at all
+#   Holiday        new this month                    -> started
+#   Gym            stopped this month                -> stopped
+date,category,amount
+2026-07-04,Groceries,52.40
+2026-07-11,Groceries,61.15
+2026-07-18,Groceries,48.90
+2026-07-25,Groceries,57.55
+2026-07-06,Transport,18.00
+2026-07-13,Transport,18.00
+2026-07-20,Transport,18.00
+2026-07-27,Transport,18.00
+2026-07-09,Eating out,34.00
+2026-07-23,Eating out,41.00
+2026-07-15,Utilities,88.20
+2026-07-01,Subscriptions,12.99
+2026-07-02,Gym,32.00
+2026-07-28,Salary,-2400.00
+2026-08-03,Groceries,58.70
+2026-08-08,Groceries,64.25
+2026-08-15,groceries,55.10
+2026-08-22,Groceries,69.40
+2026-08-29,GROCERIES,61.80
+2026-08-05,Transport,27.50
+2026-08-19,Transport,26.90
+2026-08-12,Eating out,46.50
+2026-08-26,Eating out,52.25
+2026-08-15,Utilities,96.45
+2026-08-01,Subscriptions,12.99
+2026-08-20,Holiday,310.00
+2026-08-28,Salary,-2400.00
