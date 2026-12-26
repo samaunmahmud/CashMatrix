@@ -18,6 +18,7 @@ class StandbyDatabaseTest {
         Map<String, String> settings = StandbyDatabase.settings(Map.of("APP_DB_FALLBACK", "memory"), env -> false);
         assertThat(settings).containsEntry(StandbyDatabase.ACTIVE, "true");
         assertThat(settings.get("spring.datasource.url")).startsWith("jdbc:h2:mem:");
+        assertThat(settings).containsEntry("spring.flyway.enabled", "false").containsEntry("spring.jpa.hibernate.ddl-auto", "create");
     }
 
     @Test

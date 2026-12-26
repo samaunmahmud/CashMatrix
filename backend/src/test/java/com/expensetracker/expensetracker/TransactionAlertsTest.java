@@ -10,12 +10,13 @@ import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.PlaidService;
 import com.expensetracker.expensetracker.service.TransactionService;
+import com.expensetracker.expensetracker.service.BankConsentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,13 +43,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(FixedClockTestConfig.class)
 class TransactionAlertsTest {
 
+    @Autowired BankConsentService consentService;
     @Autowired MockMvc mvc;
     @Autowired JwtService jwtService;
     @Autowired UserRepository userRepository;
     @Autowired BankAccountRepository bankAccountRepository;
     @Autowired NotificationRepository notificationRepository;
     @Autowired TransactionService transactionService;
-    @MockBean PlaidService plaidService;
+    @MockitoBean PlaidService plaidService;
 
     User user;
     BankAccount account;
@@ -73,6 +75,7 @@ class TransactionAlertsTest {
         account.setMask("4821");
         account.setCurrency("GBP");
         bankAccountRepository.save(account);
+        consentService.grant(user, account.getPlaidItemId(), "Test Bank", 1);
 
         bank = new ArrayList<>();
         when(plaidService.getTransactions(eq(token), anyString(), anyString(), anyInt()))

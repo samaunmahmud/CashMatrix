@@ -26,3 +26,38 @@
 .statement-totals { margin-bottom: 12px; font-size: 0.875rem; color: var(--muted); }
 .statement-totals strong { color: var(--text); }
 .statement-totals .tx-in { color: var(--brand-ink); }
+
+/* ------------------------------------------------- when the figures don't add up
+   Shown on an account whose balance the transactions we hold cannot explain. Louder
+   than a muted note and quieter than an error: nothing is broken, but the number
+   above it should not be trusted to the penny. */
+.balance-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  margin: -4px 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+}
+
+.balance-check h3 {
+  margin: 0 0 2px;
+  font-size: 0.9375rem;
+  color: var(--text);
+}
+
+.balance-check p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.balance-check-icon {
+  color: var(--warn);
+  display: inline-flex;
+  margin-top: 1px;
+}

@@ -1,0 +1,127 @@
+/* The gap before payday: how likely the balance is to go under, and what to move. */
+
+.trough {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.trough-fine { border-left: 4px solid var(--brand); }
+.trough-watch { border-left: 4px solid var(--warn); }
+.trough-bad { border-left: 4px solid var(--danger); }
+
+.trough h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.trough-headline {
+  margin: 0.5rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.trough-figures {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 1.25rem 0 0;
+}
+
+.trough-figures dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.trough-figures dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.trough-figures .trough-big { font-size: 2rem; }
+.trough-figures .trough-bad { color: var(--danger); }
+
+.trough-figures p {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.trough-compare {
+  margin: 1rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.trough-moves { margin-top: 1.25rem; }
+
+.trough-moves h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.trough-moves ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.trough-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trough-move-name { font-weight: 600; }
+.trough-move-dates { color: var(--muted); font-size: 0.875rem; }
+.trough-move-effect { margin-left: auto; font-weight: 650; }
+
+.trough-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.trough-detail {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.trough-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.trough-detail p { margin: 0.6rem 0 0; line-height: 1.55; }
+
+.trough-detail ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trough { transition: border-color 150ms ease; }
+}

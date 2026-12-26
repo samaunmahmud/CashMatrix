@@ -1,5 +1,6 @@
 package com.expensetracker.expensetracker.service;
 
+import com.expensetracker.expensetracker.config.ResourceNotFoundException;
 import com.expensetracker.expensetracker.security.TokenCipher;
 import com.expensetracker.expensetracker.model.BankAccount;
 import com.expensetracker.expensetracker.model.User;
@@ -50,6 +51,20 @@ public class BankAccountService {
             applyBalances(bankAccount, account);
             bankAccountRepository.save(bankAccount);
         }
+    }
+
+    /**
+     * The access token for one of this user's connections.
+     *
+     * <p>Scoped to the user on purpose: the item id arrives from a URL, and a lookup by item id
+     * alone would hand one user's bank token to anyone who guessed it.
+     */
+    public String accessTokenFor(User user, String plaidItemId) {
+        return bankAccountRepository.findByUserAndPlaidItemId(user, plaidItemId).stream()
+                .map(BankAccount::getPlaidAccessToken)
+                .filter(token -> token != null && !token.isBlank())
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("No access token for that bank connection"));
     }
 
     /** Updates balances of accounts we already store, from a fresh Plaid /accounts/get response. */

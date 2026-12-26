@@ -171,7 +171,7 @@ public class BudgetService {
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         if (accounts.isEmpty()) return List.of();
         List<Transaction> transactions =
-                transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, to);
+                transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, to);
         return TransferService.without(transactions,
                 transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
     }

@@ -5,12 +5,15 @@ import com.expensetracker.expensetracker.repository.*;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.transfers.TransferService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import com.expensetracker.expensetracker.service.BankConsentService;
+import java.time.Instant;
+import com.expensetracker.expensetracker.model.Transaction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,6 +48,7 @@ class TransfersApiTest {
     @Autowired BudgetRepository budgetRepository;
     @Autowired TransferLinkRepository linkRepository;
     @Autowired TransferService transferService;
+    @Autowired BankConsentService consents;
 
     User user;
     BankAccount current;
@@ -106,6 +110,32 @@ class TransfersApiTest {
                 .singleElement()
                 .extracting(TransferLink::getStatus)
                 .isEqualTo(TransferLink.Status.REJECTED);
+    }
+
+    @Test
+    void countsTheSweepAgainWhenTheBankTakesOneSideBack() throws Exception {
+        transferService.refresh(user);
+        TransferLink link = linkRepository.findByUser(user).get(0);
+        transferService.confirm(user, link.getId());
+        Transaction arrived = transactionRepository.findById(link.getIncoming().getId()).orElseThrow();
+        arrived.setWithdrawnAt(Instant.now());
+        transactionRepository.save(arrived);
+
+        // It never arrived in savings, so the £500 that left is money out, even though the user confirmed the pair.
+        assertThat(september().get("spent").decimalValue()).isEqualByComparingTo("600.00");
+    }
+
+    @Test
+    void disconnectingOneBankForgetsThePairAndLeavesTheOtherSide() {
+        savings.setPlaidItemId("savings-" + UUID.randomUUID());
+        savings = bankAccountRepository.save(savings);
+        transferService.refresh(user);
+        assertThat(linkRepository.findByUser(user)).hasSize(1);
+
+        consents.withdraw(user, consents.grant(user, savings.getPlaidItemId(), "Saver Bank", 1).getId());
+
+        assertThat(linkRepository.findByUser(user)).isEmpty();
+        assertThat(transactionRepository.findByBankAccountInOrderByTransactionDateDesc(List.of(current))).hasSize(3);
     }
 
     @Test

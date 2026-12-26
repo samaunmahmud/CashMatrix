@@ -4,8 +4,8 @@ import com.expensetracker.expensetracker.service.transfers.TransferMatcher;
 import com.expensetracker.expensetracker.service.transfers.TransferMatcher.Confidence;
 import com.expensetracker.expensetracker.service.transfers.TransferMatcher.Leg;
 import com.expensetracker.expensetracker.service.transfers.TransferMatcher.Pair;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

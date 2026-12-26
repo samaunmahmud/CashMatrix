@@ -8,14 +8,15 @@ import com.expensetracker.expensetracker.repository.TransactionRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
+import com.expensetracker.expensetracker.service.BankConsentService;
 import com.expensetracker.expensetracker.service.PlaidService;
 import com.expensetracker.expensetracker.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -46,7 +47,8 @@ class AccountsAndSyncTest {
     @Autowired TransactionRepository transactionRepository;
     @Autowired TransactionService transactionService;
     @Autowired JwtService jwtService;
-    @MockBean PlaidService plaidService;
+    @Autowired BankConsentService consentService;
+    @MockitoBean PlaidService plaidService;
 
     User user;
     BankAccount current;
@@ -199,7 +201,10 @@ class AccountsAndSyncTest {
         a.setPlaidItemId("item-" + accessToken);
         a.setPlaidAccountId(plaidAccountId);
         a.setName("Account");
-        return bankAccountRepository.save(a);
+        BankAccount saved = bankAccountRepository.save(a);
+        // Syncing needs a live consent for the login, so linking one in a test records it too.
+        consentService.grant(owner, saved.getPlaidItemId(), "Test Bank", 1);
+        return saved;
     }
 
     private String tokenFor(User u) {

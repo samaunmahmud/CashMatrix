@@ -6,12 +6,12 @@ import com.expensetracker.expensetracker.repository.PasskeyRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -63,12 +63,12 @@ class PasskeyApiTest {
     void loginNeedsNoAccountButEachChallengeIsFreshAndSingleUse() throws Exception {
         JsonNode first = start("/api/auth/passkey/start", null);
         JsonNode second = start("/api/auth/passkey/start", null);
-        assertThat(first.at("/options/publicKey/challenge").asText())
-                .isNotEqualTo(second.at("/options/publicKey/challenge").asText());
-        assertThat(first.at("/options/publicKey/rpId").asText()).isEqualTo("localhost");
+        assertThat(first.at("/options/publicKey/challenge").asString())
+                .isNotEqualTo(second.at("/options/publicKey/challenge").asString());
+        assertThat(first.at("/options/publicKey/rpId").asString()).isEqualTo("localhost");
 
         // A made-up signature is refused, and the challenge it answered is then gone.
-        String requestId = first.get("requestId").asText();
+        String requestId = first.get("requestId").asString();
         finish("/api/auth/passkey/finish", null, requestId).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("That passkey wasn't recognised. Log in with your password instead."));
         finish("/api/auth/passkey/finish", null, requestId).andExpect(status().isBadRequest())
@@ -77,7 +77,7 @@ class PasskeyApiTest {
 
     @Test
     void aRegistrationStartedByOneUserCantBeFinishedByAnother() throws Exception {
-        String requestId = start("/api/passkeys/register/start", user).get("requestId").asText();
+        String requestId = start("/api/passkeys/register/start", user).get("requestId").asString();
         User other = saveUser();
         finish("/api/passkeys/register/finish", other, requestId).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("That request has expired. Please try again."));

@@ -7,8 +7,8 @@ import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.NotificationPreferenceRepository;
 import com.expensetracker.expensetracker.repository.NotificationRepository;
 import com.expensetracker.expensetracker.repository.PushSubscriptionRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -102,7 +102,7 @@ public class ReminderDeliveryService {
     public String pushPayload(String title, String body, String url) {
         try {
             return objectMapper.writeValueAsString(Map.of("title", title, "body", body, "url", url));
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException(ex);
         }
     }

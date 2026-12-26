@@ -59,7 +59,7 @@ public class BalanceForecastService {
         LocalDate end = today.plusDays(DAYS_AHEAD);
         LocalDate paceFrom = YearMonth.from(today).minusMonths(SpendingForecastService.PACE_MONTHS).atDay(1);
         LocalDate incomeFrom = today.minusDays(RegularIncome.LOOK_BACK_DAYS);
-        List<Transaction> history = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> history = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 all, paceFrom.isBefore(incomeFrom) ? paceFrom : incomeFrom, today);
         List<Long> currentIds = current.stream().map(BankAccount::getId).toList();
         // Only transfers whose both ends are current accounts are ignored here. Money swept

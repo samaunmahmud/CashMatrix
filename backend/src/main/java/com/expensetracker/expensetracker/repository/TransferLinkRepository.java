@@ -1,5 +1,8 @@
 package com.expensetracker.expensetracker.repository;
 
+import com.expensetracker.expensetracker.model.BankAccount;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
 import com.expensetracker.expensetracker.model.TransferLink;
 import com.expensetracker.expensetracker.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,4 +22,12 @@ public interface TransferLinkRepository extends JpaRepository<TransferLink, Long
     List<TransferLink> findByUser(User user);
 
     Optional<TransferLink> findByIdAndUser(Long id, User user);
+
+    /** For when the user withdraws a bank: a pair with one side gone is no longer a pair. */
+    @Modifying
+    @Query("""
+            delete from TransferLink l
+            where l.outgoing in (select t from Transaction t where t.bankAccount = :account)
+               or l.incoming in (select t from Transaction t where t.bankAccount = :account)""")
+    void deleteByAccount(@Param("account") BankAccount account);
 }

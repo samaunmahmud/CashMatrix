@@ -70,7 +70,7 @@ public class TransferService {
         }
 
         LocalDate today = LocalDate.now(clock);
-        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 accounts, today.minusDays(LOOK_BACK_DAYS), today.plusDays(1));
 
         Map<Long, Transaction> byId = new HashMap<>();
@@ -171,8 +171,11 @@ public class TransferService {
     public Set<Long> excludedTransactionIds(User user, Collection<Long> accountIdsInScope) {
         Set<Long> scope = Set.copyOf(accountIdsInScope);
         Set<Long> excluded = new HashSet<>();
-        for (TransferLink link : linkRepository.findByUser(user)) {
+        for (TransferLink link : linkRepository.findByUserWithLegs(user)) {
             if (link.getStatus() != Status.LINKED) continue;
+            // If the bank took one side back, the money did not move, so the other side counts again.
+            // The matcher drops its own pairs when that happens; this is for ones the user confirmed.
+            if (link.getOutgoing().getWithdrawnAt() != null || link.getIncoming().getWithdrawnAt() != null) continue;
             if (scope.contains(link.getOutgoingAccountId()) && scope.contains(link.getIncomingAccountId())) {
                 excluded.add(link.getOutgoing().getId());
                 excluded.add(link.getIncoming().getId());

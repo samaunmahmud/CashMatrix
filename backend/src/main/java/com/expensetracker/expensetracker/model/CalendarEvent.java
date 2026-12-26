@@ -48,6 +48,10 @@ public class CalendarEvent {
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 
+    // The day the user signed up for a subscription, if they said so. Before startDate when it began with a free trial.
+    @Column(name = "joined_on")
+    private LocalDate joinedOn;
+
     @Column(name = "next_due_date", nullable = false)
     private LocalDate nextDueDate;
 

@@ -33,10 +33,23 @@ function RowContent({ tx, currency, showAccount }) {
               Moved
             </span>
           )}
+          {tx.withdrawn && <span className="badge badge-withdrawn">Taken back</span>}
         </span>
         {tx.note && <span className="tx-note">{tx.note}</span>}
+        {/* The bank's own first figure, so a charge that grew does not look like our mistake. */}
+        {tx.amendedFrom != null && !tx.withdrawn && (
+          <span className="tx-note tx-amended">
+            Your bank first put this through as {formatMoney(Math.abs(tx.amendedFrom), currency)}.
+          </span>
+        )}
+        {/* Split bills show what is actually yours, because that is the figure the budget counts. */}
+        {tx.yourShare != null && tx.yourShare !== tx.amount && (
+          <span className="tx-note tx-shared">
+            Your share: {formatMoney(Math.abs(tx.yourShare), currency)}
+          </span>
+        )}
       </div>
-      <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}`}>
+      <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}${tx.withdrawn ? " tx-withdrawn" : ""}`}>
         {tx.amount < 0 ? "+" : "−"}
         {formatMoney(Math.abs(tx.amount), currency)}
       </span>

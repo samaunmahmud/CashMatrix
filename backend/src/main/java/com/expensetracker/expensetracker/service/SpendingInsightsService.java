@@ -56,7 +56,7 @@ public class SpendingInsightsService {
         // Every account is in this chart, so money that only moved between them is left out.
         List<Transaction> transactions = accounts.isEmpty() ? List.of()
                 : TransferService.without(
-                        transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, thisMonth.atEndOfMonth()),
+                        transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, thisMonth.atEndOfMonth()),
                         transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
         if (transactions.isEmpty()) {
             return new SpendingInsights(List.of(), BigDecimal.ZERO, null, List.of(), null, null);

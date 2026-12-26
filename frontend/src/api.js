@@ -67,18 +67,75 @@ export const passkeyApi = {
 
 export const plaidApi = {
   createLinkToken: () => api.post("/plaid/link-token"),
-  exchangeToken: (publicToken) =>
-    api.post("/plaid/exchange-token", { public_token: publicToken }),
+  exchangeToken: (publicToken, institutionName) =>
+    api.post("/plaid/exchange-token", { public_token: publicToken, institution_name: institutionName }),
 };
 
 export const accountApi = {
   list: () => api.get("/accounts"),
+  /** Whether each account's balance is explained by the transactions we hold for it. */
+  checks: () => api.get("/accounts/checks"),
+};
+
+/**
+ * Whether each bank connection is still telling the truth.
+ *
+ * An aggregated account is a copy of somebody else's data, and copies go stale. The point of
+ * these calls is that the app can say so rather than showing old numbers as current.
+ */
+export const connectionApi = {
+  list: () => api.get("/plaid/connections"),
+  /** A token for signing in again, reusing the existing connection so the history survives. */
+  reconnectToken: (id) => api.post(`/plaid/connections/${id}/reconnect-token`),
+  /** Told after a successful reconnection: the provider sends no webhook when one works. */
+  reconnected: (id) => api.post(`/plaid/connections/${id}/reconnected`),
+};
+
+export const statementApi = {
+  /** Imports an ISO 20022 camt.053 statement for a bank that isn't connected through Plaid. */
+  importCamt053: (file) => {
+    const body = new FormData();
+    body.append("file", file);
+    return api.post("/statements/camt053", body, { headers: { "Content-Type": "multipart/form-data" } });
+  },
+};
+
+export const consentApi = {
+  list: () => api.get("/bank-consents"),
+  history: (id) => api.get(`/bank-consents/${id}/history`),
+  reconfirm: (id) => api.post(`/bank-consents/${id}/reconfirm`),
+  withdraw: (id) => api.delete(`/bank-consents/${id}`),
 };
 
 export const transactionApi = {
   list: () => api.get("/transactions"),
   sync: () => api.post("/transactions/sync"),
   update: (id, data) => api.put(`/transactions/${id}`, data),
+};
+
+/**
+ * Splitting a bill with the people you live with.
+ *
+ * The people are names, not accounts: nothing here messages anybody or asks them for money. It
+ * keeps a record you can read out when you next talk, which is how splitting the shopping works.
+ */
+export const sharingApi = {
+  /** Who owes what, worst first. */
+  balances: () => api.get("/sharing/balances"),
+  people: () => api.get("/sharing/people"),
+  /** Either `{ evenlyWith: ["Priya"] }` or `{ shares: { Priya: 30 } }`. */
+  split: (transactionId, body) => api.post(`/sharing/transactions/${transactionId}/split`, body),
+  unsplit: (transactionId) => api.delete(`/sharing/transactions/${transactionId}/split`),
+  /** Positive when they paid you, negative when you paid them. */
+  settle: (housemateId, amount, note = null) =>
+    api.post(`/sharing/people/${housemateId}/settle`, { amount, note }),
+};
+
+export const moneyBackApi = {
+  get: () => api.get("/money-back"),
+  expect: (transactionId, amount = null) => api.post("/money-back/refunds", { transactionId, amount }),
+  stop: (id) => api.delete(`/money-back/refunds/${id}`),
+  clearDouble: (transactionId) => api.post(`/money-back/doubles/${transactionId}/clear`),
 };
 
 export const categoryRuleApi = {
@@ -97,6 +154,7 @@ export const goalApi = {
 export const calendarApi = {
   entries: (from, to) => api.get("/calendar", { params: { from, to } }),
   events: () => api.get("/calendar/events"),
+  cancelInTime: () => api.get("/calendar/cancel-in-time"),
   create: (data) => api.post("/calendar/events", data),
   update: (id, data) => api.put(`/calendar/events/${id}`, data),
   complete: (id) => api.post(`/calendar/events/${id}/complete`),
@@ -130,9 +188,19 @@ export const budgetApi = {
   remove: (id) => api.delete(`/budgets/${id}`),
 };
 
+/** Cancellations, and whether the money actually stopped after each one. */
+export const cancellationApi = {
+  list: () => api.get("/cancellations"),
+  one: (id) => api.get(`/cancellations/${id}`),
+  record: (body) => api.post("/cancellations", body),
+  forget: (id) => api.delete(`/cancellations/${id}`),
+};
+
 export const insightsApi = {
   get: (months = 6) => api.get("/insights", { params: { months } }),
   balance: () => api.get("/insights/balance"),
+  /** How likely the balance is to go under before payday, and what moving one bill would do. */
+  trough: () => api.get("/insights/trough"),
   summary: (month) => api.get("/insights/summary", { params: month ? { month } : {} }),
 };
 

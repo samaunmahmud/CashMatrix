@@ -58,7 +58,7 @@ public class MonthlySummaryService {
         // The summary adds up every account, so a move between two of them is neither spending nor income.
         List<Transaction> both = accounts.isEmpty() ? List.of()
                 : TransferService.without(
-                        transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, previous.atDay(1), month.atEndOfMonth()),
+                        transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, previous.atDay(1), month.atEndOfMonth()),
                         transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
         List<Transaction> inMonth = both.stream().filter(tx -> YearMonth.from(tx.getTransactionDate()).equals(month)).toList();
         List<Transaction> inPrevious = both.stream().filter(tx -> YearMonth.from(tx.getTransactionDate()).equals(previous)).toList();
@@ -73,7 +73,7 @@ public class MonthlySummaryService {
         BigDecimal previousSpent = null;
         Integer changePercent = null;
         Optional<LocalDate> earliest = accounts.isEmpty() ? Optional.empty()
-                : transactionRepository.findByBankAccountInOrderByTransactionDateDesc(accounts).stream()
+                : transactionRepository.findByBankAccountInAndWithdrawnAtIsNullOrderByTransactionDateDesc(accounts).stream()
                 .map(Transaction::getTransactionDate).min(LocalDate::compareTo);
         if (earliest.isPresent() && !earliest.get().isAfter(previous.atDay(1).plusDays(3)) && !inPrevious.isEmpty()) {
             previousSpent = Spending.total(inPrevious);
