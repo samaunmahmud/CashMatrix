@@ -9,9 +9,8 @@ import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.PasskeyRepository;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.yubico.webauthn.*;
 import com.yubico.webauthn.data.*;
 import com.yubico.webauthn.exception.AssertionFailedException;
@@ -88,7 +87,7 @@ public class PasskeyService {
         String requestId = remember(registrations, new Pending<>(options, user.getId(), expiry()));
         try {
             return Map.of("requestId", requestId, "options", json(options.toCredentialsCreateJson()));
-        } catch (JsonProcessingException ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -133,7 +132,7 @@ public class PasskeyService {
         String requestId = remember(logins, new Pending<>(assertion, null, expiry()));
         try {
             return Map.of("requestId", requestId, "options", json(assertion.toCredentialsGetJson()));
-        } catch (JsonProcessingException ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -211,7 +210,7 @@ public class PasskeyService {
         return bytes;
     }
 
-    private JsonNode json(String raw) throws JsonProcessingException {
+    private JsonNode json(String raw) {
         return objectMapper.readTree(raw);
     }
 

@@ -8,6 +8,7 @@ import com.expensetracker.expensetracker.model.Transaction;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ public class SpendingInsightsService {
     private final BankAccountRepository bankAccountRepository;
     private final TransactionRepository transactionRepository;
     private final SpendingForecastService forecastService;
+    private final TransferService transferService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -51,8 +53,11 @@ public class SpendingInsightsService {
         LocalDate from = (firstMonth.isBefore(lastMonth) ? firstMonth : lastMonth).atDay(1);
 
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
+        // Every account is in this chart, so money that only moved between them is left out.
         List<Transaction> transactions = accounts.isEmpty() ? List.of()
-                : transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, thisMonth.atEndOfMonth());
+                : TransferService.without(
+                        transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, thisMonth.atEndOfMonth()),
+                        transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
         if (transactions.isEmpty()) {
             return new SpendingInsights(List.of(), BigDecimal.ZERO, null, List.of(), null, null);
         }

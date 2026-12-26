@@ -76,6 +76,39 @@ final class DemoData {
         if (date.getMonth() == Month.MARCH && date.getDayOfMonth() == 14) {
             entries.add(new Entry(Account.CARD, "Amazon Prime", money("95.00"), "Shopping"));
         }
+        ownMoneyMoved(date, entries);
+    }
+
+    /**
+     * Money moved between the demo's own three accounts. None of it is spending or income,
+     * and it is here so the demo shows what the app does about that.
+     *
+     * <p>Three shapes on purpose: a labelled sweep into savings the day after payday, a card
+     * bill paid from the current account where the card is credited a day later, and a plain
+     * faster payment two days apart that the bank labelled as nothing, which the app offers as
+     * a suggestion rather than deciding for itself. Categories are Plaid's, from
+     * https://plaid.com/docs/transactions/pfc-migration/
+     */
+    private static void ownMoneyMoved(LocalDate date, List<Entry> entries) {
+        if (date.equals(payday(date).plusDays(1))) {
+            entries.add(new Entry(Account.CURRENT, "Transfer to Easy Saver", money("250.00"), "TRANSFER_OUT_SAVINGS"));
+            entries.add(new Entry(Account.SAVINGS, "Transfer from Current Account", money("-250.00"), "TRANSFER_IN_SAVINGS"));
+        }
+        switch (date.getDayOfMonth()) {
+            case 4 -> entries.add(new Entry(Account.CURRENT, "Rewards Credit Card payment",
+                    money("180.00"), "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"));
+            case 5 -> entries.add(new Entry(Account.CARD, "PAYMENT RECEIVED THANK YOU", money("-180.00"), null));
+            default -> { }
+        }
+        // A one-off faster payment, twice a year, that neither bank labelled. There are only a
+        // few so the demo shows what an unsure match looks like without burying the page in them.
+        if (date.getMonth() == Month.MARCH || date.getMonth() == Month.SEPTEMBER) {
+            switch (date.getDayOfMonth()) {
+                case 10 -> entries.add(new Entry(Account.CURRENT, "FPS TO EASY SAVER 7730", money("100.00"), null));
+                case 12 -> entries.add(new Entry(Account.SAVINGS, "FPS FROM CURRENT 4821", money("-100.00"), null));
+                default -> { }
+            }
+        }
     }
 
     private static void everydaySpending(LocalDate date, Random random, List<Entry> entries) {

@@ -1,0 +1,125 @@
+{
+  "_note": "Read by both the backend's trough tests and the frontend's trough.test.js. Only the DETERMINISTIC parts are shared: Java's random generator and JavaScript's are different generators, so the simulated percentages agree only to within Monte Carlo error and are deliberately not pinned here. The expected values below came from numpy (quantiles) and statsmodels (Wilson), not from either implementation.",
+  "quantiles": {
+    "sorted": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "checkedAgainst": "numpy.percentile, default linear method",
+    "cases": [
+      {
+        "share": 0.0,
+        "value": 1.0
+      },
+      {
+        "share": 0.25,
+        "value": 2.0
+      },
+      {
+        "share": 0.5,
+        "value": 3.0
+      },
+      {
+        "share": 0.95,
+        "value": 4.8
+      },
+      {
+        "share": 1.0,
+        "value": 5.0
+      }
+    ]
+  },
+  "wilson": {
+    "checkedAgainst": "statsmodels proportion_confint(method='wilson')",
+    "cases": [
+      {
+        "hits": 3322,
+        "trials": 4000,
+        "low": 0.8185570216,
+        "high": 0.8418087864
+      },
+      {
+        "hits": 0,
+        "trials": 4000,
+        "low": 0.0,
+        "high": 0.0009594433,
+        "lowIsExactlyZero": true
+      },
+      {
+        "hits": 4000,
+        "trials": 4000,
+        "low": 0.9990405567,
+        "high": 1.0,
+        "highIsExactlyOne": true
+      }
+    ]
+  },
+  "observe": {
+    "_note": "The quiet days are counted: somebody who buys something on two days in five does not spend every day.",
+    "from": "2026-01-01",
+    "to": "2026-01-05",
+    "spends": [
+      {
+        "on": "2026-01-01",
+        "amount": 50.0
+      },
+      {
+        "on": "2026-01-05",
+        "amount": 50.0
+      }
+    ],
+    "perDay": [
+      50.0,
+      0.0,
+      0.0,
+      0.0,
+      50.0
+    ],
+    "mean": 20.0,
+    "median": 0.0,
+    "quiet": 3
+  },
+  "movable": {
+    "_note": "A landlord and a lender will not move a date to suit a cash-flow chart.",
+    "fixed": [
+      "Rent",
+      "Flat rent",
+      "Mortgage",
+      "Car loan",
+      "Loan repayment",
+      "Council tax",
+      "HMRC",
+      "Credit card",
+      "Child maintenance"
+    ],
+    "movable": [
+      "Car insurance",
+      "Mobile",
+      "Gym membership",
+      "Netflix",
+      "Broadband",
+      "Energy"
+    ]
+  },
+  "certain": {
+    "_note": "Nothing is drawn from a hat: 100 less a 200 bill is -100, every time.",
+    "balance": 100.0,
+    "from": "2026-12-24",
+    "to": "2027-01-23",
+    "changes": [
+      {
+        "on": "2026-12-29",
+        "name": "Rent",
+        "amount": -200.0
+      }
+    ],
+    "chanceUnder": 1.0,
+    "middleTrough": -100.0,
+    "firstUnderDay": "2026-12-29",
+    "runs": 0,
+    "certain": true
+  }
+}

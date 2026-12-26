@@ -16,6 +16,7 @@ public record CalendarEventResponse(
         BigDecimal amount,
         LocalDate startDate,
         LocalDate nextDueDate,
+        LocalDate joinedOn,
         Recurrence recurrence,
         int remindDaysBefore,
         boolean completed
@@ -23,7 +24,7 @@ public record CalendarEventResponse(
     public static CalendarEventResponse from(CalendarEvent e) {
         return new CalendarEventResponse(
                 e.getId(), e.getTitle(), e.getDescription(), e.getType(), e.getAmount(),
-                e.getStartDate(), e.getNextDueDate(), e.getRecurrence(),
+                e.getStartDate(), e.getNextDueDate(), e.getJoinedOn(), e.getRecurrence(),
                 e.getRemindDaysBefore(), e.isCompleted());
     }
 }

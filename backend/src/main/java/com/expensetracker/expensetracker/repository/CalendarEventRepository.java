@@ -27,5 +27,11 @@ public interface CalendarEventRepository extends JpaRepository<CalendarEvent, Lo
     @EntityGraph(attributePaths = "user")
     List<CalendarEvent> findByUserAndNextDueDateBetween(User user, LocalDate from, LocalDate to);
 
+    @EntityGraph(attributePaths = "user")
+    List<CalendarEvent> findByJoinedOnGreaterThanEqual(LocalDate date);
+
+    @EntityGraph(attributePaths = "user")
+    List<CalendarEvent> findByUserAndJoinedOnGreaterThanEqual(User user, LocalDate date);
+
     List<CalendarEvent> findByTypeAndNextDueDateBefore(EventType type, LocalDate date);
 }

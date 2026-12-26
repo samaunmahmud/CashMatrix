@@ -26,6 +26,46 @@ jobs:
       # Tests run on an in-memory H2 database with dummy Plaid keys, so no secrets are needed.
       - run: ./mvnw -B test
 
+  backend-postgres:
+    name: Backend on PostgreSQL (migrations)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: cashmatrix_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    # The same tests again, on the database the app really uses: the migrations build it and Hibernate checks it.
+    # MigrationTest only runs here.
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/cashmatrix_test
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ci
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_ENABLED: "true"
+      # The tests keep several copies of the app open at once, and PostgreSQL allows 100 connections in all.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 4
+      CASHMATRIX_TEST_POSTGRES: jdbc:postgresql://localhost:5432/cashmatrix_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: ./mvnw -B test
+
   frontend:
     name: Frontend lint, tests and build
     runs-on: ubuntu-latest
@@ -43,6 +83,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  transfer-reference:
+    name: Transfer matching agrees with an independent solver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The reference pairs transfers with scipy's Hungarian solver and a brute-force
+      # search, and checks the two against each other. The Java and the JavaScript are
+      # held to the answers it produces, in their own test suites.
+      - run: pip install numpy scipy
+      - run: python3 tools/transfer_matching_reference.py docs/transfers/worked-example.json
+      - run: python3 tools/transfer_matching_reference.py docs/transfers/random-cases.json
 
   demo-without-database:
     name: Docker image opens the demo without a database
