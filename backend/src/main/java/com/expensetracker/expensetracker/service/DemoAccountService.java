@@ -161,7 +161,7 @@ public class DemoAccountService {
                     .findFirst()
                     .ifPresent(a -> byKind.put(kind, a));
         }
-        Set<LocalDate> filled = transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, to).stream()
+        Set<LocalDate> filled = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, to).stream()
                 .map(Transaction::getTransactionDate)
                 .collect(Collectors.toSet());
 

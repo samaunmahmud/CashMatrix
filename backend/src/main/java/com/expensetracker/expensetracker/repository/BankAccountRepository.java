@@ -14,9 +14,11 @@ import java.util.Optional;
 
 public interface BankAccountRepository extends JpaRepository<BankAccount, Long> {
     List<BankAccount> findByUser(User user);
+
     /** Every account behind one bank login: consent is granted and withdrawn per login. */
     List<BankAccount> findByUserAndPlaidItemId(User user, String plaidItemId);
     Optional<BankAccount> findByPlaidAccountId(String plaidAccountId);
+    Optional<BankAccount> findByUserAndIban(User user, String iban);
     Optional<BankAccount> findByIdAndUser(Long id, User user);
 
     @Query("select distinct a.user from BankAccount a")

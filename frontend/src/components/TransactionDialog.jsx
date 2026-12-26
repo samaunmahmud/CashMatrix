@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { transactionApi } from "../api";
+import { moneyBackApi, transactionApi } from "../api";
 import { mediumDate } from "../dates";
 import { errorMessage } from "../errors";
 import { formatMoney } from "../format";
 import Avatar from "./Avatar";
+import SplitBill from "./SplitBill";
+import "../styles/money-back.css";
 
 /**
  * One transaction up close: re-file it under another category, add a note, and optionally
  * file everything from the same retailer the same way from now on.
  */
-export default function TransactionDialog({ transaction: tx, currency, categories = [], accountName, onClose, onSaved }) {
+export default function TransactionDialog({ transaction: tx, currency, categories = [], accountName, housemates = [], onClose, onSaved, onSplit, onRefund }) {
   const dialogRef = useRef(null);
   const [category, setCategory] = useState(tx.userCategory ?? "");
   const [note, setNote] = useState(tx.note ?? "");
   const [applyToRetailer, setApplyToRetailer] = useState(false);
+  const [refund, setRefund] = useState(String(Math.abs(tx.amount).toFixed(2)));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -32,6 +35,18 @@ export default function TransactionDialog({ transaction: tx, currency, categorie
     try {
       const res = await transactionApi.update(tx.id, { category: category.trim(), note: note.trim(), applyToRetailer });
       onSaved(res.data.transaction, res.data.alsoUpdated, applyToRetailer ? retailer : null);
+    } catch (err) {
+      setError(errorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  const askForRefund = async () => {
+    setError("");
+    setSaving(true);
+    try {
+      const res = await moneyBackApi.expect(tx.id, Number(refund));
+      onRefund(res.data);
     } catch (err) {
       setError(errorMessage(err));
       setSaving(false);
@@ -110,6 +125,39 @@ export default function TransactionDialog({ transaction: tx, currency, categorie
             placeholder="What was it for?"
           />
         </label>
+
+        {/* Only money out can be split: nobody owes you a share of your own pay. */}
+        {tx.amount > 0 && onSplit && (
+          <SplitBill transaction={tx} currency={currency} people={housemates} onSplit={onSplit} />
+        )}
+
+        {tx.amount > 0 && onRefund && (
+          <details className="refund-ask">
+            <summary>Expecting a refund?</summary>
+            <p className="field-hint">We'll tell you when {retailer} pays you back, or after two weeks if they haven't.</p>
+            <div className="refund-ask-row">
+              <label className="field">
+                <span>How much should come back</span>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  max={tx.amount}
+                  step="0.01"
+                  value={refund}
+                  onChange={(e) => setRefund(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault(); // Enter here is about the refund, not the category
+                    if (!saving && Number(refund) > 0) askForRefund();
+                  }}
+                />
+              </label>
+              <button type="button" className="btn" onClick={askForRefund} disabled={saving || !(Number(refund) > 0)}>Track it</button>
+            </div>
+          </details>
+        )}
 
         {error && <p className="error-text" role="alert">{error}</p>}
 

@@ -1,16 +1,21 @@
 import { useState, useCallback, useEffect } from "react";
 import { usePlaidLink } from "react-plaid-link";
 import { Link } from "react-router-dom";
-import { accountApi, budgetApi, calendarApi, goalApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
+import { accountApi, budgetApi, calendarApi, connectionApi, goalApi, cancellationApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
 import AccountCard from "./components/AccountCard";
+import StatementImport from "./components/StatementImport";
 import BalanceAhead from "./components/BalanceAhead";
+import GapBeforePayday from "./components/GapBeforePayday";
+import StillCharging from "./components/StillCharging";
 import BudgetsGlance from "./components/BudgetsGlance";
+import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
 import GoalsGlance from "./components/GoalsGlance";
 import MonthlyTrend from "./components/MonthlyTrend";
+import ConnectionNotice from "./components/ConnectionNotice";
 import QuickActions from "./components/QuickActions";
 import SpendingDonut from "./components/SpendingDonut";
 import SubscriptionSuggestions from "./components/SubscriptionSuggestions";
@@ -35,15 +40,19 @@ export default function DashboardPage() {
   const [transactions, setTransactions] = useState([]);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [upcoming, setUpcoming] = useState([]);
+  const [cancelInTime, setCancelInTime] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [insights, setInsights] = useState(null);
   const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
+  const [trough, setTrough] = useState(null);
+  const [cancellations, setCancellations] = useState([]);
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [connections, setConnections] = useState([]);
   const [spendingBy, setSpendingBy] = useState("category");
 
   const { user } = useAuth();
@@ -67,6 +76,9 @@ export default function DashboardPage() {
     calendarApi.entries(today, addDays(today, 31))
       .then((res) => active && setUpcoming(res.data.filter((entry) => !entry.completed && entry.type !== "SAVING")))
       .catch(() => {});
+    calendarApi.cancelInTime()
+      .then((res) => active && setCancelInTime(res.data))
+      .catch(() => {});
     subscriptionApi.suggestions()
       .then((res) => active && setSuggestions(res.data))
       .catch(() => {});
@@ -76,11 +88,22 @@ export default function DashboardPage() {
     insightsApi.balance()
       .then((res) => active && setBalanceAhead(res.data || null)) // empty when there is no balance to start from
       .catch(() => active && setBalanceAhead(null));
+    insightsApi.trough()
+      .then((res) => active && setTrough(res.data || null))
+      .catch(() => active && setTrough(null));
+    cancellationApi.list()
+      .then((res) => active && setCancellations(res.data || []))
+      .catch(() => active && setCancellations([]));
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
       .catch(() => {});
     goalApi.list()
       .then((res) => active && setGoals(res.data))
+      .catch(() => {});
+    // Whether the banks are still talking to us. An extra: the page works without it, and a
+    // failure here must not be the thing that takes the page down.
+    connectionApi.list()
+      .then((res) => active && setConnections(res.data))
       .catch(() => {});
 
     return () => {
@@ -200,6 +223,10 @@ export default function DashboardPage() {
         />
       </header>
 
+      {/* Before anything else on the page: every figure below comes from these connections, and
+          a broken one makes all of them older than they look. */}
+      <ConnectionNotice connections={connections} onFixed={reload} />
+
       {balanceAhead ? (
         <BalanceAhead forecast={balanceAhead}>
           <dl className="ahead-totals">
@@ -256,6 +283,12 @@ export default function DashboardPage() {
         </section>
       )}
 
+      {/* The stripes above draw one line through the average day. This says how often that line is beaten. */}
+      <GapBeforePayday forecast={trough} />
+
+      {/* Cancelling is the easy half. This is whether it worked. */}
+      <StillCharging cancellations={cancellations} currency={currency} />
+
       <section className="accounts" aria-labelledby="accounts-title">
         <div className="section-head">
           <h2 id="accounts-title">Accounts</h2>
@@ -275,15 +308,18 @@ export default function DashboardPage() {
               ))}
           </div>
         ) : (
-          <div className="card connect-card">
-            <h3>Connect your bank account</h3>
-            <p className="muted">
-              Securely link a bank account to see your balances and track your spending automatically.
-            </p>
-            <button type="button" className="btn" onClick={() => open()} disabled={!ready}>
-              {linkToken ? "Connect a bank account" : "Loading…"}
-            </button>
-          </div>
+          <>
+            <div className="card connect-card">
+              <h3>Connect your bank account</h3>
+              <p className="muted">
+                Securely link a bank account to see your balances and track your spending automatically.
+              </p>
+              <button type="button" className="btn" onClick={() => open()} disabled={!ready}>
+                {linkToken ? "Connect a bank account" : "Loading…"}
+              </button>
+            </div>
+            <StatementImport onImported={() => reload()} />
+          </>
         )}
         {statusMessage && <p className="status" role="status">{statusMessage}</p>}
       </section>
@@ -338,6 +374,8 @@ export default function DashboardPage() {
         </div>
 
         <aside className="home-side">
+          <CancelInTime windows={cancelInTime} currency={currency} />
+
           <section className="card" aria-labelledby="coming-up-title">
             <div className="card-header">
               <h2 id="coming-up-title">Upcoming payments</h2>

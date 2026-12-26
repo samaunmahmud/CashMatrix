@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { calendarApi } from "../api";
+import { addDays } from "../dates";
 
 const TYPES = [
   ["PAYMENT", "Payment"],
@@ -12,6 +13,13 @@ const REPEATS = [
   ["WEEKLY", "Every week"],
   ["MONTHLY", "Every month"],
   ["YEARLY", "Every year"],
+];
+
+// The right to cancel is counted from signing up, so it is only offered for a subscription that says when that was.
+const STARTS = [
+  ["ALREADY", "I already have it"],
+  ["TODAY", "I'm signing up and paying now"],
+  ["TRIAL", "With a free trial"],
 ];
 
 const REMINDERS = [
@@ -52,6 +60,8 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
     amount: event?.amount != null ? String(event.amount) : "",
     startDate: event?.startDate ?? defaultDate,
     recurrence: event?.recurrence ?? "NONE",
+    starts: !event?.joinedOn ? "ALREADY" : event.joinedOn < event.startDate ? "TRIAL" : "TODAY",
+    joinedOn: event?.joinedOn ?? defaultDate,
     remindDaysBefore: event?.remindDaysBefore ?? 1,
     description: event?.description ?? "",
   }));
@@ -65,6 +75,26 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
+  // Repeating is what makes it a subscription, so choosing one starts at every month.
+  const chooseType = (e) => {
+    const type = e.target.value;
+    setForm((f) => ({ ...f, type, recurrence: type === "SUBSCRIPTION" && f.recurrence === "NONE" ? "MONTHLY" : f.recurrence }));
+  };
+
+  // Trials last anything from a week to months, so the first payment is asked for, never guessed.
+  const chooseStart = (e) => {
+    const starts = e.target.value;
+    setForm((f) => {
+      if (starts === "TRIAL") return { ...f, starts, joinedOn: f.startDate || f.joinedOn, startDate: "", remindDaysBefore: Math.max(3, f.remindDaysBefore) };
+      return { ...f, starts, startDate: f.startDate || f.joinedOn };
+    });
+  };
+
+  const repeats = form.recurrence !== "NONE";
+  const canJoin = form.type === "SUBSCRIPTION" && repeats;
+  const onTrial = canJoin && form.starts === "TRIAL";
+  const joinedOn = !canJoin || form.starts === "ALREADY" ? null : onTrial ? form.joinedOn : form.startDate;
+
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -76,6 +106,7 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
       type: form.type,
       amount: form.type !== "TASK" && form.amount !== "" ? Number(form.amount) : null,
       startDate: form.startDate,
+      joinedOn,
       recurrence: form.recurrence,
       remindDaysBefore: Number(form.remindDaysBefore),
     };
@@ -90,8 +121,6 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
       setSaving(false);
     }
   };
-
-  const repeats = form.recurrence !== "NONE";
 
   return (
     <dialog
@@ -119,7 +148,7 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
                   name="type"
                   value={value}
                   checked={form.type === value}
-                  onChange={set("type")}
+                  onChange={chooseType}
                 />
                 <span>{label}</span>
               </label>
@@ -157,7 +186,7 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
             </label>
           )}
           <label className="field">
-            <span>{repeats ? "Starts on" : "Date"}</span>
+            <span>{onTrial ? "First payment" : repeats ? "Starts on" : "Date"}</span>
             <input className="input" type="date" value={form.startDate} onChange={set("startDate")} required />
           </label>
         </div>
@@ -180,6 +209,28 @@ export default function EventDialog({ event, defaultDate, onClose, onSaved }) {
             </select>
           </label>
         </div>
+
+        {canJoin && (
+          <div className="field-row">
+            <label className="field">
+              <span>How it starts</span>
+              <select className="input" value={form.starts} onChange={chooseStart}>
+                {STARTS.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            {onTrial && (
+              <label className="field">
+                <span>Trial starts</span>
+                <input className="input" type="date" value={form.joinedOn} max={form.startDate ? addDays(form.startDate, -1) : undefined} onChange={set("joinedOn")} required />
+              </label>
+            )}
+          </div>
+        )}
+        {canJoin && form.starts !== "ALREADY" && (
+          <p className="field-hint">We'll tell you before it's too late to cancel.</p>
+        )}
 
         {isEdit && repeats && (
           <p className="field-hint">

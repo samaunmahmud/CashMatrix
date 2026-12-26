@@ -31,16 +31,25 @@ public class BankAccount {
     // Plaid's permanent token for this user's linked bank login.
     // Needed to fetch transactions later. Encrypted in the database.
     @Convert(converter = EncryptedText.class)
-    @Column(name = "plaid_access_token", nullable = false)
+    // Null on an account whose transactions come from a statement file rather than from Plaid.
+    @Column(name = "plaid_access_token")
     private String plaidAccessToken;
 
     // Plaid's unique id for the bank connection (institution-level)
-    @Column(name = "plaid_item_id", nullable = false)
+    @Column(name = "plaid_item_id")
     private String plaidItemId;
 
     // Plaid's unique id for this specific account (e.g. one checking account)
-    @Column(name = "plaid_account_id", nullable = false, unique = true)
+    @Column(name = "plaid_account_id", unique = true)
     private String plaidAccountId;
+
+    /** PLAID or STATEMENT: where this account's transactions come from. */
+    @Column(nullable = false, length = 16)
+    private String source = "PLAID";
+
+    /** The account number on the statement, for a STATEMENT account. */
+    @Column(length = 34)
+    private String iban;
 
     private String name; // e.g. "Plaid Checking"
 

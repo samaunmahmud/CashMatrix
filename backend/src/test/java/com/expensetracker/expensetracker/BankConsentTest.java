@@ -1,27 +1,42 @@
 package com.expensetracker.expensetracker;
 
+import com.expensetracker.expensetracker.model.BalanceCheck;
 import com.expensetracker.expensetracker.model.BankAccount;
+import com.expensetracker.expensetracker.model.BankConnection;
 import com.expensetracker.expensetracker.model.BankConsent;
 import com.expensetracker.expensetracker.model.BankConsentEvent;
+import com.expensetracker.expensetracker.model.ClearedCharge;
+import com.expensetracker.expensetracker.model.Housemate;
+import com.expensetracker.expensetracker.model.Refund;
 import com.expensetracker.expensetracker.model.Transaction;
+import com.expensetracker.expensetracker.model.TransactionAmendment;
+import com.expensetracker.expensetracker.model.TransactionShare;
 import com.expensetracker.expensetracker.model.User;
+import com.expensetracker.expensetracker.repository.BalanceCheckRepository;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
+import com.expensetracker.expensetracker.repository.BankConnectionRepository;
 import com.expensetracker.expensetracker.repository.BankConsentRepository;
+import com.expensetracker.expensetracker.repository.ClearedChargeRepository;
+import com.expensetracker.expensetracker.repository.HousemateRepository;
+import com.expensetracker.expensetracker.repository.RefundRepository;
+import com.expensetracker.expensetracker.repository.TransactionAmendmentRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.repository.TransactionShareRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
 import com.expensetracker.expensetracker.scheduler.ConsentScheduler;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.BankConsentService;
+import com.expensetracker.expensetracker.service.BankReconciliation;
 import com.expensetracker.expensetracker.service.ConsentBackfill;
 import com.expensetracker.expensetracker.service.PlaidService;
 import com.expensetracker.expensetracker.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -63,7 +78,14 @@ class BankConsentTest {
     @Autowired ConsentScheduler scheduler;
     @Autowired ConsentBackfill backfill;
     @Autowired JwtService jwtService;
-    @MockBean PlaidService plaidService;
+    @Autowired TransactionShareRepository shareRepository;
+    @Autowired TransactionAmendmentRepository amendmentRepository;
+    @Autowired ClearedChargeRepository clearedChargeRepository;
+    @Autowired RefundRepository refundRepository;
+    @Autowired BalanceCheckRepository balanceCheckRepository;
+    @Autowired BankConnectionRepository connectionRepository;
+    @Autowired HousemateRepository housemateRepository;
+    @MockitoBean PlaidService plaidService;
 
     User user;
     BankAccount account;
@@ -183,6 +205,47 @@ class BankConsentTest {
         assertThat(bankAccountRepository.findById(account.getId())).isEmpty();
         assertThat(transactionRepository.findByBankAccountInOrderByTransactionDateDesc(List.of(account))).isEmpty();
         assertThat(consents.allowedItemIds(user)).isEmpty();
+    }
+
+    /** The database refuses to delete a transaction something points at, so each of these could block a withdrawal. */
+    @Test
+    void withdrawingWorksWhenOtherRecordsPointAtTheBanksTransactions() {
+        Transaction coffee = transactionRepository.save(spend(account, "7.40"));
+        Transaction returned = transactionRepository.save(spend(account, "30.00"));
+        Transaction moneyBack = transactionRepository.save(spend(account, "-55.00"));
+        BankAccount otherBank = saveAccount(user, "other-" + UUID.randomUUID());
+        Transaction boughtElsewhere = transactionRepository.save(spend(otherBank, "55.00"));
+
+        Housemate sam = new Housemate();
+        sam.setUser(user);
+        sam.setName("Sam");
+        TransactionShare share = new TransactionShare();
+        share.setTransaction(coffee);
+        share.setHousemate(housemateRepository.save(sam));
+        share.setAmount(new BigDecimal("3.70"));
+        shareRepository.save(share);
+        amendmentRepository.save(new TransactionAmendment(coffee, TransactionAmendment.Field.NAME, "COFFEE 01", "Coffee",
+                null, Instant.now()));
+        ClearedCharge cleared = new ClearedCharge();
+        cleared.setTransaction(coffee);
+        clearedChargeRepository.save(cleared);
+        refundRepository.save(refund(returned, null, "30.00"));
+        Refund fromElsewhere = refundRepository.save(refund(boughtElsewhere, moneyBack, "55.00"));
+        balanceCheckRepository.save(balanceCheck(account));
+        BankConnection connection = new BankConnection();
+        connection.setUser(user);
+        connection.setPlaidItemId(itemId);
+        connectionRepository.save(connection);
+
+        consents.withdraw(user, consentRepository.findByUserAndPlaidItemId(user, itemId).orElseThrow().getId());
+
+        assertThat(bankAccountRepository.findByUser(user)).extracting(BankAccount::getId).containsExactly(otherBank.getId());
+        assertThat(connectionRepository.findByPlaidItemId(itemId)).as("nothing left asking to reconnect it").isEmpty();
+        // The purchase on the other bank is still theirs, and is waiting for its money again.
+        assertThat(refundRepository.findByUserWithPayments(user)).singleElement().satisfies(refund -> {
+            assertThat(refund.getId()).isEqualTo(fromElsewhere.getId());
+            assertThat(refund.getReceived()).isNull();
+        });
     }
 
     @Test
@@ -396,6 +459,28 @@ class BankConsentTest {
         t.setTransactionDate(LocalDate.now());
         t.setName("Coffee");
         return t;
+    }
+
+    private Refund refund(Transaction purchase, Transaction received, String amount) {
+        Refund r = new Refund();
+        r.setUser(user);
+        r.setPurchase(purchase);
+        r.setReceived(received);
+        r.setAmount(new BigDecimal(amount));
+        r.setAskedOn(LocalDate.now());
+        return r;
+    }
+
+    private BalanceCheck balanceCheck(BankAccount on) {
+        BalanceCheck c = new BalanceCheck();
+        c.setBankAccount(on);
+        c.setVerdict(BankReconciliation.Verdict.FIRST_CHECK);
+        c.setReportedBalance(new BigDecimal("100.00"));
+        c.setExpectedBalance(new BigDecimal("100.00"));
+        c.setDifference(BigDecimal.ZERO);
+        c.setExplanation("First check");
+        c.setCheckedAt(Instant.now());
+        return c;
     }
 
     private Map<String, Object> tx(String id, BankAccount on, double amount) {

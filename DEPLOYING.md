@@ -49,6 +49,12 @@ Add New Project, import `samaunmahmud/CashMatrix`, then:
 
 Once the new deploys work, the old `expense-tracker-1` and `expense-tracker-frontend` repos can be archived on GitHub, and the old frontend address removed from `SecurityConfig`.
 
+### Database changes
+
+Flyway runs any new migration when the API starts. The first start on a database from before there were migrations records it as version 0, and `V1` then adds whatever it is missing without touching the rows. Take a backup before that first deploy.
+
+If a migration fails, the API stops with the reason in its log, and the database stays as it was before that file.
+
 ### Changing the key for bank tokens
 
 Bank tokens are encrypted with a key made from `APP_TOKEN_KEY`, or from `JWT_SECRET` when that isn't set. Tokens stored as plain text by an earlier version are encrypted when the API starts.

@@ -74,7 +74,7 @@ public class SubscriptionDetectionService {
 
         LocalDate today = LocalDate.now(clock);
         Map<String, List<Transaction>> byMerchant = transactionRepository
-                .findByBankAccountInOrderByTransactionDateDesc(accounts).stream()
+                .findByBankAccountInAndWithdrawnAtIsNullOrderByTransactionDateDesc(accounts).stream()
                 .filter(tx -> tx.getAmount().signum() > 0)            // money out only
                 .filter(tx -> !Boolean.TRUE.equals(tx.getPending()))  // pending ones may still change
                 .filter(tx -> merchantKey(tx.getName()) != null)

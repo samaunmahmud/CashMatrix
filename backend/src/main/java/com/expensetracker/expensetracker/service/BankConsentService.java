@@ -4,10 +4,16 @@ import com.expensetracker.expensetracker.model.BankAccount;
 import com.expensetracker.expensetracker.model.BankConsent;
 import com.expensetracker.expensetracker.model.BankConsentEvent;
 import com.expensetracker.expensetracker.model.User;
+import com.expensetracker.expensetracker.repository.BalanceCheckRepository;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
+import com.expensetracker.expensetracker.repository.BankConnectionRepository;
 import com.expensetracker.expensetracker.repository.BankConsentEventRepository;
 import com.expensetracker.expensetracker.repository.BankConsentRepository;
+import com.expensetracker.expensetracker.repository.ClearedChargeRepository;
+import com.expensetracker.expensetracker.repository.RefundRepository;
+import com.expensetracker.expensetracker.repository.TransactionAmendmentRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.repository.TransactionShareRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +43,12 @@ public class BankConsentService {
     private final BankConsentEventRepository events;
     private final BankAccountRepository bankAccounts;
     private final TransactionRepository transactions;
+    private final TransactionShareRepository shares;
+    private final TransactionAmendmentRepository amendments;
+    private final ClearedChargeRepository clearedCharges;
+    private final RefundRepository refunds;
+    private final BalanceCheckRepository balanceChecks;
+    private final BankConnectionRepository connections;
     private final Clock clock;
 
     /**
@@ -122,9 +134,12 @@ public class BankConsentService {
         List<BankAccount> covered = bankAccounts.findByUserAndPlaidItemId(user, consent.getPlaidItemId());
         int deletedTransactions = 0;
         for (BankAccount account : covered) {
+            deleteWhatPointsAt(account);
             deletedTransactions += transactions.deleteByBankAccount(account);
         }
         bankAccounts.deleteAll(covered);
+        // Its health record would otherwise ask the user to reconnect a bank they chose to disconnect.
+        connections.deleteByUserAndPlaidItemId(user, consent.getPlaidItemId());
 
         consent.setStatus(BankConsent.Status.WITHDRAWN);
         consent.setWithdrawnAt(now);
@@ -134,6 +149,20 @@ public class BankConsentService {
         log.info("Consent {} withdrawn: deleted {} account(s), {} transaction(s)",
                 consent.getId(), covered.size(), deletedTransactions);
         return consent;
+    }
+
+    /**
+     * Everything derived from the account's transactions. The database refuses to delete a
+     * transaction something still points at, so missing one here would leave the user unable to
+     * withdraw at all.
+     */
+    private void deleteWhatPointsAt(BankAccount account) {
+        shares.deleteByAccount(account);
+        amendments.deleteByAccount(account);
+        clearedCharges.deleteByAccount(account);
+        refunds.deleteByAccount(account);
+        refunds.forgetMoneyReceivedIn(account);
+        balanceChecks.deleteByBankAccount(account);
     }
 
     /**

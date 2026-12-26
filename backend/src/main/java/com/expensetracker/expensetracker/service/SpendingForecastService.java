@@ -43,7 +43,7 @@ public class SpendingForecastService {
         if (accounts.isEmpty()) return null;
         YearMonth thisMonth = YearMonth.from(today);
         LocalDate monthEnd = thisMonth.atEndOfMonth();
-        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetween(
+        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
                 accounts, thisMonth.minusMonths(PACE_MONTHS).atDay(1), today);
         if (transactions.isEmpty()) return null;
 
@@ -73,8 +73,13 @@ public class SpendingForecastService {
                 everydayToCome.setScale(2, RoundingMode.HALF_UP), perDay, daysLeft, monthEnd);
     }
 
-    /** The payments and subscriptions on the user's calendar that have an amount and aren't finished. */
-    List<CalendarEvent> bills(User user) {
+    /**
+     * The payments and subscriptions on the user's calendar that have an amount and aren't finished.
+     *
+     * <p>Public so the trough forecast reads the same list. Two forecasts of the same balance
+     * disagreeing about which charges are bills would be worse than having only one.
+     */
+    public List<CalendarEvent> bills(User user) {
         return eventRepository.findByUserOrderByNextDueDateAsc(user).stream()
                 .filter(e -> e.getType() == EventType.PAYMENT || e.getType() == EventType.SUBSCRIPTION)
                 .filter(e -> e.getAmount() != null && e.getAmount().signum() > 0 && e.isActive())
@@ -87,6 +92,28 @@ public class SpendingForecastService {
         if (first.isAfter(to)) return List.of();
         if (bill.getRecurrence().isRecurring()) return bill.getRecurrence().occurrencesBetween(bill.getStartDate(), first, to);
         return bill.getNextDueDate().isBefore(from) ? List.of() : List.of(bill.getNextDueDate());
+    }
+
+    /**
+     * The charges that are everyday spending rather than one of these bills.
+     *
+     * <p>Public because the trough forecast needs them one at a time rather than averaged. An
+     * average is all {@link #everydayPerDay} returns, and a forecast drawn from an average cannot
+     * say how likely anything is — which is the question somebody asking about going overdrawn is
+     * actually asking. The classification itself is shared so the two forecasts cannot disagree
+     * about what counts as a bill.
+     */
+    public static List<Transaction> everydayOnly(List<Transaction> transactions, List<CalendarEvent> bills) {
+        Set<String> billWords = bills.stream()
+                .flatMap(e -> BillMatcher.words(e.getTitle()).stream())
+                .collect(Collectors.toSet());
+        Set<BigDecimal> billAmounts = bills.stream()
+                .map(e -> e.getAmount().stripTrailingZeros())
+                .collect(Collectors.toSet());
+        return transactions.stream()
+                .filter(Spending::isSpending)
+                .filter(tx -> !isBill(tx, billWords, billAmounts))
+                .toList();
     }
 
     /**
