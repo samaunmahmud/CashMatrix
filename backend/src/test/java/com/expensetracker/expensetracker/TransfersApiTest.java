@@ -5,6 +5,8 @@ import com.expensetracker.expensetracker.repository.*;
 import com.expensetracker.expensetracker.security.JwtService;
 import com.expensetracker.expensetracker.security.UserPrincipal;
 import com.expensetracker.expensetracker.service.transfers.TransferService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,10 +82,9 @@ class TransfersApiTest {
                         "The same amount left Current Account and arrived in Easy Saver, on the same day."));
 
         // £100 of shopping, and nothing else: the £500 each way has gone from both totals.
-        mvc.perform(get("/api/insights?months=2").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].spent").value(List.of(100.00)))
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].moneyIn").value(List.of(0)));
+        JsonNode september = september();
+        assertThat(september.get("spent").decimalValue()).isEqualByComparingTo("100.00");
+        assertThat(september.get("moneyIn").decimalValue()).isEqualByComparingTo("0");
     }
 
     @Test
@@ -95,9 +96,9 @@ class TransfersApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"));
 
-        mvc.perform(get("/api/insights?months=2").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].spent").value(List.of(600.00)))
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].moneyIn").value(List.of(500.00)));
+        JsonNode september = september();
+        assertThat(september.get("spent").decimalValue()).isEqualByComparingTo("600.00");
+        assertThat(september.get("moneyIn").decimalValue()).isEqualByComparingTo("500.00");
 
         // And it stays rejected when the matcher runs again.
         transferService.refresh(user);
@@ -129,13 +130,10 @@ class TransfersApiTest {
         tx(current, "FPS TO EASY SAVER", null, "100.00", "2026-09-10");
         tx(savings, "FPS FROM CURRENT", null, "-100.00", "2026-09-12");
 
-        mvc.perform(get("/api/transfers").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.amount == 100.00)].status").value(List.of("SUGGESTED")));
+        assertThat(transferFor("100.00").get("status").asText()).isEqualTo("SUGGESTED");
 
         // Until the user says yes, it is still counted: £100 shopping + £100 moved.
-        mvc.perform(get("/api/insights?months=2").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].spent").value(List.of(200.00)));
+        assertThat(september().get("spent").decimalValue()).isEqualByComparingTo("200.00");
 
         TransferLink suggested = linkRepository.findByUser(user).stream()
                 .filter(l -> l.getStatus() == TransferLink.Status.SUGGESTED)
@@ -145,8 +143,7 @@ class TransfersApiTest {
                 .andExpect(jsonPath("$.status").value("LINKED"))
                 .andExpect(jsonPath("$.decidedByUser").value(true));
 
-        mvc.perform(get("/api/insights?months=2").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.months[?(@.month == '2026-09')].spent").value(List.of(100.00)));
+        assertThat(september().get("spent").decimalValue()).isEqualByComparingTo("100.00");
     }
 
     @Test
@@ -154,10 +151,10 @@ class TransfersApiTest {
         tx(current, "Rewards Credit Card payment", "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT", "180.00", "2026-09-04");
         tx(card, "PAYMENT RECEIVED THANK YOU", null, "-180.00", "2026-09-05");
 
-        mvc.perform(get("/api/transfers").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$[?(@.amount == 180.00)].status").value(List.of("LINKED")))
-                .andExpect(jsonPath("$[?(@.amount == 180.00)].reason").value(List.of(
-                        "The same amount left Current Account and arrived in Rewards Credit Card, a day apart.")));
+        JsonNode cardBill = transferFor("180.00");
+        assertThat(cardBill.get("status").asText()).isEqualTo("LINKED");
+        assertThat(cardBill.get("reason").asText()).isEqualTo(
+                "The same amount left Current Account and arrived in Rewards Credit Card, a day apart.");
     }
 
     @Test
@@ -212,6 +209,31 @@ class TransfersApiTest {
     }
 
     // ---- helpers ----
+
+    /** September's row of the trend chart, read from the response rather than picked out
+     *  with a JSONPath filter, which is easy to get subtly wrong about numbers. */
+    private JsonNode september() throws Exception {
+        JsonNode insights = json(get("/api/insights?months=2"));
+        for (JsonNode month : insights.get("months")) {
+            if ("2026-09".equals(month.get("month").asText())) return month;
+        }
+        throw new AssertionError("No September in " + insights.get("months"));
+    }
+
+    private JsonNode transferFor(String amount) throws Exception {
+        JsonNode transfers = json(get("/api/transfers"));
+        for (JsonNode transfer : transfers) {
+            if (new BigDecimal(transfer.get("amount").asText()).compareTo(new BigDecimal(amount)) == 0) return transfer;
+        }
+        throw new AssertionError("No transfer of " + amount + " in " + transfers);
+    }
+
+    private JsonNode json(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
+            throws Exception {
+        return new ObjectMapper().readTree(mvc.perform(request.header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+    }
 
     private User newUser() {
         User created = new User();
