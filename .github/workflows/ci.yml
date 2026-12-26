@@ -44,6 +44,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  transfer-reference:
+    name: Transfer matching agrees with an independent solver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The reference pairs transfers with scipy's Hungarian solver and a brute-force
+      # search, and checks the two against each other. The Java and the JavaScript are
+      # held to the answers it produces, in their own test suites.
+      - run: pip install numpy scipy
+      - run: python3 tools/transfer_matching_reference.py docs/transfers/worked-example.json
+      - run: python3 tools/transfer_matching_reference.py docs/transfers/random-cases.json
+
   demo-without-database:
     name: Docker image opens the demo without a database
     runs-on: ubuntu-latest

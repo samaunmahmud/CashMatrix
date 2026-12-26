@@ -10,6 +10,7 @@ import com.expensetracker.expensetracker.model.Transaction;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ public class BalanceForecastService {
     private final BankAccountRepository bankAccountRepository;
     private final TransactionRepository transactionRepository;
     private final SpendingForecastService spendingForecast;
+    private final TransferService transferService;
     private final Clock clock;
 
     /** @return empty when no current account has a balance, or they are in different currencies */
@@ -60,7 +62,11 @@ public class BalanceForecastService {
         List<Transaction> history = transactionRepository.findByBankAccountInAndTransactionDateBetween(
                 all, paceFrom.isBefore(incomeFrom) ? paceFrom : incomeFrom, today);
         List<Long> currentIds = current.stream().map(BankAccount::getId).toList();
-        List<Transaction> through = history.stream().filter(tx -> currentIds.contains(tx.getBankAccount().getId())).toList();
+        // Only transfers whose both ends are current accounts are ignored here. Money swept
+        // into savings has genuinely left the balance this forecast is about, so it stays.
+        List<Transaction> through = TransferService.without(
+                history.stream().filter(tx -> currentIds.contains(tx.getBankAccount().getId())).toList(),
+                transferService.excludedTransactionIds(user, currentIds));
 
         List<CalendarEvent> bills = spendingForecast.bills(user).stream()
                 .filter(bill -> !paidElsewhere(bill, history, currentIds)).toList();

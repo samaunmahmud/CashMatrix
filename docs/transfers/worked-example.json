@@ -1,0 +1,373 @@
+{
+  "cases": [
+    {
+      "name": "a savings sweep on the day it leaves",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "500.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_OUT_SAVINGS"
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-500.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_IN_SAVINGS"
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 1,
+          "incomingId": 2,
+          "gapDays": 0,
+          "points": 80,
+          "confidence": "HIGH",
+          "ambiguous": false,
+          "linked": true
+        }
+      ]
+    },
+    {
+      "name": "a transfer the bank did not label, landing a day later",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "120.00",
+          "date": "2026-03-06",
+          "category": null
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-120.00",
+          "date": "2026-03-07",
+          "category": null
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 1,
+          "incomingId": 2,
+          "gapDays": 1,
+          "points": 30,
+          "confidence": "LOW",
+          "ambiguous": false,
+          "linked": false
+        }
+      ]
+    },
+    {
+      "name": "a credit card bill paid from the current account",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "300.00",
+          "date": "2026-03-10",
+          "category": "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"
+        },
+        {
+          "id": 2,
+          "accountId": 3,
+          "accountType": "credit",
+          "currency": "GBP",
+          "amount": "-300.00",
+          "date": "2026-03-11",
+          "category": null
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 1,
+          "incomingId": 2,
+          "gapDays": 1,
+          "points": 70,
+          "confidence": "HIGH",
+          "ambiguous": false,
+          "linked": true
+        }
+      ]
+    },
+    {
+      "name": "two equal amounts, the nearer date wins",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-03",
+          "category": null
+        },
+        {
+          "id": 2,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-04",
+          "category": null
+        },
+        {
+          "id": 3,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-100.00",
+          "date": "2026-03-04",
+          "category": null
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 2,
+          "incomingId": 3,
+          "gapDays": 0,
+          "points": 40,
+          "confidence": "MEDIUM",
+          "ambiguous": false,
+          "linked": true
+        }
+      ]
+    },
+    {
+      "name": "two equal amounts on the same day, so the choice is arbitrary",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-04",
+          "category": null
+        },
+        {
+          "id": 2,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-04",
+          "category": null
+        },
+        {
+          "id": 3,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-100.00",
+          "date": "2026-03-04",
+          "category": null
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 1,
+          "incomingId": 3,
+          "gapDays": 0,
+          "points": 10,
+          "confidence": "LOW",
+          "ambiguous": true,
+          "linked": false
+        }
+      ]
+    },
+    {
+      "name": "money moved between accounts held in different currencies",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "200.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_OUT_SAVINGS"
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "EUR",
+          "amount": "-200.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_IN_SAVINGS"
+        }
+      ],
+      "pairs": []
+    },
+    {
+      "name": "a refund arriving in the account it was spent from",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "45.00",
+          "date": "2026-03-01",
+          "category": null
+        },
+        {
+          "id": 2,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-45.00",
+          "date": "2026-03-02",
+          "category": null
+        }
+      ],
+      "pairs": []
+    },
+    {
+      "name": "five days apart is too far",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "80.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_OUT_SAVINGS"
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-80.00",
+          "date": "2026-03-06",
+          "category": "TRANSFER_IN_SAVINGS"
+        }
+      ],
+      "pairs": []
+    },
+    {
+      "name": "a fee taken on the way, so the amounts differ",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_OUT_WIRE"
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-99.50",
+          "date": "2026-03-01",
+          "category": "TRANSFER_IN_WIRE"
+        }
+      ],
+      "pairs": []
+    },
+    {
+      "name": "money passed through a middle account",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_OUT_SAVINGS"
+        },
+        {
+          "id": 2,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-100.00",
+          "date": "2026-03-01",
+          "category": "TRANSFER_IN_SAVINGS"
+        },
+        {
+          "id": 3,
+          "accountId": 2,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "100.00",
+          "date": "2026-03-02",
+          "category": "TRANSFER_OUT_SAVINGS"
+        },
+        {
+          "id": 4,
+          "accountId": 3,
+          "accountType": "credit",
+          "currency": "GBP",
+          "amount": "-100.00",
+          "date": "2026-03-02",
+          "category": "TRANSFER_IN_SAVINGS"
+        }
+      ],
+      "pairs": [
+        {
+          "outgoingId": 1,
+          "incomingId": 2,
+          "gapDays": 0,
+          "points": 80,
+          "confidence": "HIGH",
+          "ambiguous": false,
+          "linked": true
+        },
+        {
+          "outgoingId": 3,
+          "incomingId": 4,
+          "gapDays": 0,
+          "points": 90,
+          "confidence": "HIGH",
+          "ambiguous": false,
+          "linked": true
+        }
+      ]
+    },
+    {
+      "name": "an ordinary shop and an ordinary wage, which are not a pair",
+      "legs": [
+        {
+          "id": 1,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "42.17",
+          "date": "2026-03-02",
+          "category": "FOOD_AND_DRINK_GROCERIES"
+        },
+        {
+          "id": 2,
+          "accountId": 1,
+          "accountType": "depository",
+          "currency": "GBP",
+          "amount": "-1800.00",
+          "date": "2026-03-25",
+          "category": "INCOME_WAGES"
+        }
+      ],
+      "pairs": []
+    }
+  ]
+}

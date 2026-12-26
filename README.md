@@ -46,6 +46,7 @@
 - **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
 - **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
+- **Moving your own money isn't spending**: a £500 sweep into savings or a credit card bill paid from your current account is matched to the other half of the move and left out of spending, income, budgets and the charts. Where two transactions are equally good matches, it asks instead of guessing
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
 - **Regular saving**: £50 every week or month on your calendar, with the date you'll reach the goal; recorded for you if you have a standing order, or a nudge on the day if not
@@ -127,6 +128,7 @@ flowchart LR
 - The API links banks through **Plaid**, stores accounts and transactions in **PostgreSQL**, and never sends the Plaid access token to the browser.
 - **The demo** answers the same requests in the browser ([`frontend/src/demo`](frontend/src/demo)), so it needs no server. The trade-off is that its sums are written twice, once in Java and once in JavaScript; tests check the demo's reports against its own transactions.
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
+- **Transfers between your own accounts** are found by [`TransferMatcher.java`](backend/src/main/java/com/expensetracker/expensetracker/service/transfers/TransferMatcher.java): two legs in different accounts of yours, the same currency, exactly equal and opposite amounts, no more than four days apart, paired one to one. The same rules are written again in JavaScript for the demo ([`frontend/src/transfers.js`](frontend/src/transfers.js)) and a third time in Python as a check ([`tools/transfer_matching_reference.py`](tools/transfer_matching_reference.py), which solves each pairing with scipy's Hungarian solver). All three are held to the same cases in [`docs/transfers/`](docs/transfers), so they cannot drift apart.
 
 ## Tech stack
 
@@ -186,6 +188,7 @@ flowchart LR
 ```bash
 cd backend && ./mvnw test                  # 140+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
+python3 tools/transfer_matching_reference.py docs/transfers/worked-example.json   # needs numpy and scipy
 ```
 
 GitHub Actions runs both on every push and pull request.

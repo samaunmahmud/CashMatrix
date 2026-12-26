@@ -7,6 +7,7 @@ import com.expensetracker.expensetracker.dto.MonthlySummary.CategoryTotal;
 import com.expensetracker.expensetracker.dto.MonthlySummary.Purchase;
 import com.expensetracker.expensetracker.model.*;
 import com.expensetracker.expensetracker.repository.*;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class MonthlySummaryService {
     private final GoalContributionRepository contributionRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
+    private final TransferService transferService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -53,8 +55,11 @@ public class MonthlySummaryService {
 
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         YearMonth previous = month.minusMonths(1);
+        // The summary adds up every account, so a move between two of them is neither spending nor income.
         List<Transaction> both = accounts.isEmpty() ? List.of()
-                : transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, previous.atDay(1), month.atEndOfMonth());
+                : TransferService.without(
+                        transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, previous.atDay(1), month.atEndOfMonth()),
+                        transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
         List<Transaction> inMonth = both.stream().filter(tx -> YearMonth.from(tx.getTransactionDate()).equals(month)).toList();
         List<Transaction> inPrevious = both.stream().filter(tx -> YearMonth.from(tx.getTransactionDate()).equals(previous)).toList();
 

@@ -116,6 +116,13 @@ export const subscriptionApi = {
   dismiss: (key) => api.post(`/subscriptions/suggestions/${key}/dismiss`),
 };
 
+export const transferApi = {
+  // Looks for transfers again before answering, so a transaction just added is taken in.
+  list: () => api.get("/transfers"),
+  confirm: (id) => api.post(`/transfers/${id}/confirm`),
+  reject: (id) => api.post(`/transfers/${id}/reject`),
+};
+
 export const budgetApi = {
   overview: (month) => api.get("/budgets", { params: month ? { month } : {} }),
   create: (data) => api.post("/budgets", data),

@@ -13,3 +13,25 @@
 @media (max-width: 560px) {
   .transactions-page .page-head { flex-direction: column; }
 }
+
+/* ---------- Money moved between the user's own accounts ---------- */
+.moved .badge { gap: 4px; }
+.moved-intro { margin: -6px 0 10px; font-size: 0.875rem; }
+.moved-review-title { margin: 14px 0 4px; font-size: 0.9375rem; font-weight: 600; }
+.moved-list { margin: 0; padding: 0; list-style: none; }
+.moved-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.moved-item:first-child { border-top: 0; }
+.moved-body { display: flex; flex: 1 1 220px; flex-direction: column; min-width: 0; gap: 2px; font-size: 0.875rem; }
+.moved-body strong { font-size: 0.95rem; font-weight: 600; }
+.moved-reason { font-size: 0.75rem; color: var(--muted); }
+/* Side by side on a phone too: two short answers, not a stack of full-width buttons. */
+.moved-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.badge-moved { padding: 0 6px; background: var(--brand-soft); color: var(--brand-ink); font-size: 0.6875rem; }
+.moved-more { margin: 10px 0 0; font-size: 0.8125rem; }

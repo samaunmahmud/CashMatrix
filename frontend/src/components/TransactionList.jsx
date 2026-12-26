@@ -28,6 +28,11 @@ function RowContent({ tx, currency, showAccount }) {
           <span className="tx-category">{categoryOf(tx)}</span>
           {showAccount && tx.accountName && <span className="tx-account">· {tx.accountName}</span>}
           {tx.pending && <span className="badge badge-pending">Pending</span>}
+          {tx.movedBetweenAccounts && (
+            <span className="badge badge-moved" title="Money you moved between your own accounts, so it isn't counted as spending">
+              Moved
+            </span>
+          )}
         </span>
         {tx.note && <span className="tx-note">{tx.note}</span>}
       </div>
@@ -56,7 +61,7 @@ export function TransactionRows({ transactions, currency, onSelect, showAccount 
                   type="button"
                   className="tx-button"
                   onClick={() => onSelect(tx)}
-                  aria-label={`${tx.merchant || tx.name}, ${tx.amount < 0 ? "money in" : "money out"} ${formatMoney(Math.abs(tx.amount), currency)}, ${categoryOf(tx)}. Edit`}
+                  aria-label={`${tx.merchant || tx.name}, ${tx.amount < 0 ? "money in" : "money out"} ${formatMoney(Math.abs(tx.amount), currency)}, ${categoryOf(tx)}${tx.movedBetweenAccounts ? ", moved between your own accounts" : ""}. Edit`}
                 >
                   <RowContent tx={tx} currency={currency} showAccount={showAccount} />
                 </button>

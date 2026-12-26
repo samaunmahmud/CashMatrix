@@ -3,6 +3,7 @@
 import { daysBetween } from "../balanceAhead";
 import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
+import { excludedIds, matchTransfers } from "../transfers";
 import { buildAccount, CURRENT, datesOf, lastDayOf, payday } from "./data";
 
 const PACE_MONTHS = 3;
@@ -19,8 +20,51 @@ let account = null;
 /** Rebuilt when the date changes, so a tab left open overnight moves on. */
 function current() {
   const today = todayISO();
-  if (account?.today !== today) account = buildAccount(today);
+  if (account?.today !== today) {
+    account = buildAccount(today);
+    account.transfers = findTransfers(account);
+    // Money moved between the demo's own accounts is not spending or income, so every
+    // figure that covers all three accounts is worked out without it. The balance
+    // forecast is not: it covers the current account only, and the money did leave it.
+    const ignore = excludedIds(account.transfers, account.accounts.map((a) => a.id));
+    account.spendable = account.transactions.filter((tx) => !ignore.has(tx.id));
+  }
   return account;
+}
+
+/** The same matching the API does, in the same shape its /transfers answers come in. */
+function findTransfers(demo) {
+  const typeOf = new Map(demo.accounts.map((a) => [a.id, a.type]));
+  const nameOf = new Map(demo.accounts.map((a) => [a.id, a.name]));
+  const byId = new Map(demo.transactions.map((tx) => [tx.id, tx]));
+  const legs = demo.transactions.map((tx) => ({
+    id: tx.id, accountId: tx.accountId, accountType: typeOf.get(tx.accountId),
+    currency: "GBP", amount: tx.amount, date: tx.transactionDate, category: tx.plaidCategory,
+  }));
+
+  const newestFirst = (a, b) => (a.out.date < b.out.date ? 1 : a.out.date > b.out.date ? -1 : b.id - a.id);
+  const when = (gapDays) => (gapDays === 0 ? "on the same day" : gapDays === 1 ? "a day apart" : `${gapDays} days apart`);
+  const found = matchTransfers(legs).map((pair, index) => {
+    const out = byId.get(pair.outgoingId);
+    const arrived = byId.get(pair.incomingId);
+    const base = `The same amount left ${nameOf.get(out.accountId)} and arrived in ${nameOf.get(arrived.accountId)}, ${when(pair.gapDays)}.`;
+    return {
+      id: index + 1,
+      status: pair.linked ? "LINKED" : "SUGGESTED",
+      confidence: pair.confidence,
+      ambiguous: pair.ambiguous,
+      decidedByUser: false,
+      gapDays: pair.gapDays,
+      amount: Math.abs(out.amount),
+      currency: "GBP",
+      out: { transactionId: out.id, accountId: out.accountId, accountName: nameOf.get(out.accountId), name: out.name, date: out.transactionDate },
+      in: { transactionId: arrived.id, accountId: arrived.accountId, accountName: nameOf.get(arrived.accountId), name: arrived.name, date: arrived.transactionDate },
+      reason: pair.ambiguous
+        ? `${base} Another transaction was just as close a match, so this one is a guess.`
+        : base,
+    };
+  });
+  return found.sort(newestFirst);
 }
 
 function byCategory(txs) {
@@ -81,7 +125,7 @@ export function balance(demo) {
 }
 
 function insights(demo, count) {
-  const { today, transactions } = demo;
+  const { today, spendable: transactions } = demo;
   const month = today.slice(0, 7);
   const last = addMonths(month, -1);
   const lastSameDay = [`${last}-${today.slice(8)}`, lastDayOf(last)].sort()[0];
@@ -112,7 +156,7 @@ function insights(demo, count) {
 }
 
 function budgetsIn(demo, month) {
-  const spent = byCategory(demo.transactions.filter((tx) => monthOf(tx) === month));
+  const spent = byCategory(demo.spendable.filter((tx) => monthOf(tx) === month));
   return demo.budgets.map((budget) => {
     const used = spent.get(budget.category) ?? 0;
     const percentUsed = Math.floor((used / budget.monthlyLimit) * 100);
@@ -133,8 +177,8 @@ function budgetOverview(demo, month = demo.today.slice(0, 7)) {
 }
 
 function summary(demo, month = addMonths(demo.today.slice(0, 7), -1)) {
-  const txs = demo.transactions.filter((tx) => monthOf(tx) === month);
-  const previous = demo.transactions.filter((tx) => monthOf(tx) === addMonths(month, -1));
+  const txs = demo.spendable.filter((tx) => monthOf(tx) === month);
+  const previous = demo.spendable.filter((tx) => monthOf(tx) === addMonths(month, -1));
   const [spent, previousSpent] = [spentIn(txs), spentIn(previous)];
   const moneyIn = -total(txs.filter((tx) => tx.amount < 0), (tx) => tx.amount);
   const complete = month < demo.today.slice(0, 7);
@@ -205,6 +249,7 @@ const GET = {
   "/goals": (demo) => goals(demo),
   "/notifications": (demo) => notifications(demo),
   "/notifications/unread-count": () => ({ count: 3 }),
+  "/transfers": (demo) => demo.transfers,
   "/subscriptions/suggestions": () => [],
   "/category-rules": () => [],
   "/passkeys": () => [],

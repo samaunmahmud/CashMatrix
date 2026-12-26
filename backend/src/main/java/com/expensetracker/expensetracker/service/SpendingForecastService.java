@@ -8,6 +8,7 @@ import com.expensetracker.expensetracker.model.Transaction;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.CalendarEventRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +37,7 @@ public class SpendingForecastService {
     static final int MIN_DAYS_OF_OWN_PACE = 7;
 
     private final TransactionRepository transactionRepository;
+    private final TransferService transferService;
     private final CalendarEventRepository eventRepository;
 
     /** @return the forecast, or null when there isn't enough history to make one */
@@ -43,8 +45,10 @@ public class SpendingForecastService {
         if (accounts.isEmpty()) return null;
         YearMonth thisMonth = YearMonth.from(today);
         LocalDate monthEnd = thisMonth.atEndOfMonth();
-        List<Transaction> transactions = transactionRepository.findByBankAccountInAndTransactionDateBetween(
-                accounts, thisMonth.minusMonths(PACE_MONTHS).atDay(1), today);
+        List<Transaction> transactions = TransferService.without(
+                transactionRepository.findByBankAccountInAndTransactionDateBetween(
+                        accounts, thisMonth.minusMonths(PACE_MONTHS).atDay(1), today),
+                transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
         if (transactions.isEmpty()) return null;
 
         List<CalendarEvent> bills = bills(user);

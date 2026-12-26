@@ -13,6 +13,7 @@ import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.BudgetRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,7 @@ public class BudgetService {
     private final BudgetRepository budgetRepository;
     private final BankAccountRepository bankAccountRepository;
     private final TransactionRepository transactionRepository;
+    private final TransferService transferService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -164,10 +166,14 @@ public class BudgetService {
         return steps.max(BigDecimal.ONE).multiply(SUGGESTION_STEP);
     }
 
+    /** A budget covers every account, so money moved between two of them is not spending. */
     private List<Transaction> transactionsBetween(User user, LocalDate from, LocalDate to) {
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         if (accounts.isEmpty()) return List.of();
-        return transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, to);
+        List<Transaction> transactions =
+                transactionRepository.findByBankAccountInAndTransactionDateBetween(accounts, from, to);
+        return TransferService.without(transactions,
+                transferService.excludedTransactionIds(user, accounts.stream().map(BankAccount::getId).toList()));
     }
 
     private Budget find(User user, Long id) {

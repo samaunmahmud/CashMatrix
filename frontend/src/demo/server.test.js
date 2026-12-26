@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, addMonths, parseISO } from "../dates";
+import { transferLegIds } from "../transfers";
 import { payday } from "./data";
 import { answer } from "./server";
 
@@ -34,14 +35,39 @@ describe.each(["2026-12-22", "2027-01-01", "2028-02-29", "2027-03-31", "2027-05-
 
   it("agrees with its own transactions in every report", () => {
     const month = today.slice(0, 7);
-    const spent = (m) => sum(get("/transactions").filter((tx) => tx.amount > 0 && tx.transactionDate.startsWith(m)), (tx) => tx.amount);
+    // Money moved between the demo's own accounts is left out of every report, so the
+    // sum to compare against leaves it out too.
+    const moved = transferLegIds(get("/transfers"));
+    const spent = (m) => sum(
+      get("/transactions").filter((tx) => tx.amount > 0 && tx.transactionDate.startsWith(m) && !moved.has(tx.id)),
+      (tx) => tx.amount);
     expect(get("/insights", { months: 6 }).months.map((m) => m.spent)).toEqual([5, 4, 3, 2, 1, 0].map((back) => spent(addMonths(month, -back))));
     expect(get("/insights/summary", {}).spent).toBe(spent(addMonths(month, -1)));
     for (const b of get("/budgets").budgets) expect(b.spent + b.remaining).toBeCloseTo(b.monthlyLimit, 2);
   });
 
+  it("shows the money moved between its own accounts, and keeps it out of spending", () => {
+    const transfers = get("/transfers");
+    // The sweep the day after payday, the card bill, and the unlabelled faster payment.
+    expect(transfers.length).toBeGreaterThan(3);
+    expect(transfers.some((t) => t.status === "LINKED")).toBe(true);
+    expect(transfers.some((t) => t.status === "SUGGESTED")).toBe(true);
+    for (const transfer of transfers) {
+      expect(transfer.out.accountId).not.toBe(transfer.in.accountId);
+      expect(transfer.amount).toBeGreaterThan(0);
+      expect(transfer.reason).toMatch(/^The same amount left /);
+    }
+
+    const byId = new Map(get("/transactions").map((tx) => [tx.id, tx]));
+    const spentWithTransfers = sum(
+      [...byId.values()].filter((tx) => tx.amount > 0 && tx.transactionDate.startsWith(today.slice(0, 7))),
+      (tx) => tx.amount);
+    const reported = get("/insights", { months: 1 }).months[0].spent;
+    expect(reported).toBeLessThanOrEqual(spentWithTransfers);
+  });
+
   it("answers everything else the pages ask for", () => {
-    for (const url of ["/accounts", "/calendar/events", "/goals", "/notifications", "/category-rules", "/passkeys", "/settings/notifications", "/subscriptions/suggestions"]) {
+    for (const url of ["/accounts", "/calendar/events", "/goals", "/notifications", "/category-rules", "/passkeys", "/settings/notifications", "/subscriptions/suggestions", "/transfers"]) {
       expect(get(url)).toBeTruthy();
     }
     expect(get("/notifications").every((n) => parseISO(n.dueDate) && n.link)).toBe(true); // the page sorts and dates by it

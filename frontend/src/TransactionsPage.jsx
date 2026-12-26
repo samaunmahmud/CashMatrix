@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { accountApi, transactionApi } from "./api";
+import { accountApi, transactionApi, transferApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { DownloadIcon, SearchIcon } from "./components/Icons";
 import { TransactionRows } from "./components/TransactionList";
 import { transactionsCsv, downloadFile } from "./csv";
 import { addDays, addMonths, monthISO, monthLabel, todayISO } from "./dates";
 import { formatMoney } from "./format";
+import MoneyYouMoved from "./components/MoneyYouMoved";
+import { transferLegIds } from "./transfers";
 import useTransactionEditing from "./hooks/useTransactionEditing";
 import "./styles/account.css";
 import "./styles/transactions.css";
@@ -47,8 +49,11 @@ export default function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState(null); // null while loading
+  const [transfers, setTransfers] = useState(null); // null while loading
+  const [transfersFailed, setTransfersFailed] = useState(false);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [transferKey, setTransferKey] = useState(0);
   const [limit, setLimit] = useState(PAGE);
 
   // Filters live in the address, so a link (such as from the spending chart) can open the page filtered.
@@ -87,9 +92,26 @@ export default function TransactionsPage() {
     };
   }, [reloadKey]);
 
+  // Transfers are fetched on their own: the statement is the point of this page, and it
+  // should still arrive if this check fails.
+  useEffect(() => {
+    let active = true;
+    transferApi.list()
+      .then((res) => {
+        if (!active) return;
+        setTransfers(res.data);
+        setTransfersFailed(false);
+      })
+      .catch(() => active && setTransfersFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [reloadKey, transferKey]);
+
   const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
   const currency = accounts.find((a) => a.currency)?.currency;
   const categories = useMemo(() => knownCategories(transactions ?? []), [transactions]);
+  const movedLegs = useMemo(() => transferLegIds(transfers ?? []), [transfers]);
 
   const shown = useMemo(() => {
     const [from, to] = periodRange(todayISO());
@@ -100,8 +122,12 @@ export default function TransactionsPage() {
       .filter((tx) => !category || categoryOf(tx).toLowerCase() === category.toLowerCase())
       .filter((tx) => (!from || tx.transactionDate >= from) && (!to || tx.transactionDate <= to))
       .filter((tx) => matches(tx, q))
-      .map((tx) => ({ ...tx, accountName: accountNames.get(tx.accountId) }));
-  }, [transactions, accountId, direction, category, period, query, accountNames]); // eslint-disable-line react-hooks/exhaustive-deps
+      .map((tx) => ({
+        ...tx,
+        accountName: accountNames.get(tx.accountId),
+        movedBetweenAccounts: movedLegs.has(tx.id),
+      }));
+  }, [transactions, accountId, direction, category, period, query, accountNames, movedLegs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalOut = shown.reduce((sum, tx) => (tx.amount > 0 ? sum + tx.amount : sum), 0);
   const totalIn = shown.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
@@ -142,6 +168,21 @@ export default function TransactionsPage() {
           <button type="button" className="link-button" onClick={() => setReloadKey((key) => key + 1)}>Try again</button>
         </div>
       )}
+
+      <MoneyYouMoved
+        transfers={transfers}
+        loading={transfers === null && !transfersFailed}
+        error={transfersFailed}
+        onRetry={() => {
+          setTransfers(null);
+          setTransfersFailed(false);
+          setTransferKey((key) => key + 1);
+        }}
+        onChanged={async () => {
+          setTransferKey((key) => key + 1);
+          setReloadKey((key) => key + 1);
+        }}
+      />
 
       <section className="card" aria-labelledby="all-tx-title">
         <h2 id="all-tx-title" className="sr-only">Filters and results</h2>

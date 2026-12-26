@@ -42,6 +42,21 @@ const MONTHLY = {
   22: [[CARD, "Disney Plus", 4.99, "Entertainment"]],
 };
 
+// Money moved between the demo's own accounts. None of it is spending or income, and it is
+// here so the demo shows what the app does about that: a card bill the card is credited for a
+// day later, and a plain faster payment two days apart that no bank labelled, which the app
+// offers as a suggestion instead of deciding for itself. Categories are Plaid's, from
+// https://plaid.com/docs/transactions/pfc-migration/
+const OWN_MONEY = {
+  4: [[CURRENT, "Rewards Credit Card payment", 180, "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"]],
+  5: [[CARD, "PAYMENT RECEIVED THANK YOU", -180, null]],
+};
+
+// A one-off faster payment, twice a year, that neither bank labelled. There are only a
+// few so the demo shows what an unsure match looks like without burying the page in them.
+const UNLABELLED_MOVE = { 10: [[CURRENT, "FPS TO EASY SAVER 7730", 100, null]], 12: [[SAVINGS, "FPS FROM CURRENT 4821", -100, null]] };
+const OCCASIONAL_MONTHS = [3, 9];
+
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 // [days, chance, account, shops, least, most, category]
@@ -64,8 +79,14 @@ const EVERYDAY = [
 function entriesOn(iso) {
   const date = parseISO(iso);
   const random = randomFrom(Number(iso.replaceAll("-", "")));
-  const entries = [...(MONTHLY[date.getDate()] ?? [])];
+  const entries = [...(MONTHLY[date.getDate()] ?? []), ...(OWN_MONEY[date.getDate()] ?? [])];
+  if (OCCASIONAL_MONTHS.includes(date.getMonth() + 1)) entries.push(...(UNLABELLED_MOVE[date.getDate()] ?? []));
   if (iso === payday(iso.slice(0, 7))) entries.push([CURRENT, "Northway Digital Ltd Salary", -2650, "Income"]);
+  // The day after payday, £250 is swept into savings.
+  if (iso === addDays(payday(iso.slice(0, 7)), 1)) {
+    entries.push([CURRENT, "Transfer to Easy Saver", 250, "TRANSFER_OUT_SAVINGS"]);
+    entries.push([SAVINGS, "Transfer from Current Account", -250, "TRANSFER_IN_SAVINGS"]);
+  }
   for (const [days, chance, account, shops, least, most, category] of EVERYDAY) {
     // Always drawn, so one shop's luck doesn't change the next one's.
     const [happens, which, howMuch] = [random(), random(), random()];
@@ -152,4 +173,4 @@ export const lastDayOf = (month) => {
   return toISO(new Date(year, m, 0));
 };
 
-export { CARD, CURRENT };
+export { CARD, CURRENT, SAVINGS };

@@ -6,3 +6,7 @@
 
 # Copies iCloud Drive makes of files it syncs ("desktop-home 2.png")
 * 2.*
+
+# Python bytecode from the reference scripts in tools/
+__pycache__/
+*.pyc

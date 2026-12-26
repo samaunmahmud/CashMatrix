@@ -5,6 +5,7 @@ import com.expensetracker.expensetracker.model.Transaction;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class TransactionService {
     private final CategoryRuleService categoryRuleService;
     private final DemoAccountService demoAccountService;
     private final PriceChangeService priceChangeService;
+    private final TransferService transferService;
     private final Clock clock;
 
     /** A sync the user asked for: they are in the app, so any alerts it raises are shown there. */
@@ -53,7 +55,11 @@ public class TransactionService {
     @SuppressWarnings("unchecked")
     public int syncTransactions(User user, boolean userIsPresent) {
         // The demo account's banks aren't real, so there is nothing to ask Plaid for.
-        if (demoAccountService.isDemo(user)) return demoAccountService.topUp();
+        if (demoAccountService.isDemo(user)) {
+            int added = demoAccountService.topUp();
+            findTransfers(user);
+            return added;
+        }
 
         List<BankAccount> accounts = bankAccountRepository.findByUser(user);
         if (accounts.isEmpty()) return 0;
@@ -113,7 +119,18 @@ public class TransactionService {
         } catch (RuntimeException ex) {
             log.warn("Could not check for price changes for user {}: {}", user.getId(), ex.getMessage());
         }
+        findTransfers(user);
         return savedCount;
+    }
+
+    /** New transactions can complete a transfer, so the pairs are worked out again after a sync.
+     *  Like the alerts above, a failure here must not lose the transactions just saved. */
+    private void findTransfers(User user) {
+        try {
+            transferService.refresh(user);
+        } catch (RuntimeException ex) {
+            log.warn("Could not look for transfers for user {}: {}", user.getId(), ex.getMessage());
+        }
     }
 
     public List<Transaction> getTransactionsForUser(User user) {
