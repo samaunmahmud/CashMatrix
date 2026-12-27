@@ -22,8 +22,10 @@ public class DemoReadOnlyFilter extends OncePerRequestFilter {
     public static final String MESSAGE = "This is the demo, so changes aren't saved. Sign up to try it with your own accounts.";
 
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
-    // Refreshing only tops the demo data up to today, so the Sync button can work.
-    private static final Set<String> ALLOWED_WRITES = Set.of("/api/transactions/sync");
+    // Refreshing only tops the demo data up to today, so the Sync button can work. The
+    // scam claim check is a POST because it takes a body, but it reads nothing and saves
+    // nothing, so the demo may run it too.
+    private static final Set<String> ALLOWED_WRITES = Set.of("/api/transactions/sync", "/api/scam-claim/check");
 
     private final DemoProperties demo;
 

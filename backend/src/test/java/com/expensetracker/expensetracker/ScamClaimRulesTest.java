@@ -157,8 +157,14 @@ class ScamClaimRulesTest {
     void anEarlierPaymentInARunDoesNotBlockTheClaimButIsFlagged() {
         // One payment before the rules began and one after: the claim still stands on the
         // later payment, and the user is told the earlier one needs a different route.
-        ScamClaimRules.Assessment assessment = ScamClaimRules.assess(facts(
-                List.of(LocalDate.of(2024, 10, 1), LocalDate.of(2024, 10, 20)), new BigDecimal("500")));
+        // The later payment sets the deadline at 20 November 2025, so the claim has to be
+        // made before then for this to test the note rather than the time limit.
+        ScamClaimRules.Assessment assessment = ScamClaimRules.assess(new ScamClaimRules.Facts(
+                List.of(LocalDate.of(2024, 10, 1), LocalDate.of(2024, 10, 20)), new BigDecimal("500"),
+                ScamClaimRules.Rail.UK_BANK_TRANSFER, ScamClaimRules.Claimant.INDIVIDUAL,
+                ScamClaimRules.Nature.SCAM, ScamClaimRules.Destination.SOMEONE_ELSE,
+                false, true, LocalDate.of(2025, 11, 1)));
+        assertThat(assessment.inTime()).isTrue();
         assertThat(assessment.covered()).isTrue();
         assertThat(assessment.notes()).anyMatch(note -> note.contains("before 7 October 2024"));
     }
