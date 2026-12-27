@@ -50,6 +50,7 @@
 - **Money you're owed**: mark a purchase as "expecting a refund" and it tells you when the money arrives, if less came back than it should, or if two weeks go by without it. It also asks about charges that look like the same purchase taken twice
 - **Still time to cancel**: say a subscription began with a free trial, or that you've just signed up, and it tells you before the first payment, and again two days before a payment can no longer be undone. It counts the 14 days the UK gives on contracts made from [1 January 2027](https://www.gov.uk/government/publications/subscription-contracts)
 - **Did the money stop?**: cancelling is the easy half. Record that you cancelled — the date, and what you were told, in your words — and CashMatrix checks the bank feed against it. The distinction it is built on is that a charge after a cancellation is **not** automatically wrong: whether it buys time nobody will use or pays for time you did use turns on whether the service bills for the month ahead or the month just gone, so that is asked for rather than guessed. What is plainly wrong and what is worth asking about are counted separately, because merging them turns a firm claim into a vague one. Every charge shows the period it pays for and the reasoning, so you can check it rather than take our word for it. [docs/did-the-money-actually-stop.md](docs/did-the-money-actually-stop.md)
+- **Is the card going down?**: a credit card paid every month can still go nowhere. This splits eighteen months of payments into what came off the debt and what went on interest and fees, and runs the [FCA's own test for persistent debt](https://handbook.fca.org.uk/handbook/conc6/conc6s7) on them. Then it says what would clear it: on the demo's card, paying today's minimum *every* month instead of letting it shrink takes about nine years off. Your bank feed never carries the card's rate, so it is worked out from the interest charged and every answer is a range. Where the record supports either answer, such as a credit that could be a payment or a refund, it says so instead of choosing. [docs/card-cost.md](docs/card-cost.md)
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Moving your own money isn't spending**: a £500 sweep into savings or a credit card bill paid from your current account is matched to the other half of the move and left out of spending, income, budgets and the charts. Where two transactions are equally good matches, it asks instead of guessing
 - **Budgets** per category, with warnings at 80% and when you go over
@@ -73,6 +74,11 @@
 £800 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
 
 <img src="docs/screenshots/can-i-afford-it.png" alt="Typing £800 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
+
+### Is the card going down?
+Eighteen months of payments split into interest and debt, and what each payment would do from here.
+
+<img src="docs/screenshots/card-cost.png" alt="A card where £878 of £1,350 paid went on interest and fees, a column for each month, and a table of payments that would clear it" width="700">
 
 ### Money you're owed
 A charge that looks like a double, and a refund that's still to come. Small amounts and things you often buy twice, like a train there and back, aren't asked about.
@@ -146,6 +152,8 @@ flowchart LR
 - **Scheduled jobs** sync banks, create reminders and check budgets, then deliver alerts in the app, by email and through Web Push (VAPID).
 - **Transfers between your own accounts** are found by [`TransferMatcher.java`](backend/src/main/java/com/expensetracker/expensetracker/service/transfers/TransferMatcher.java): two legs in different accounts of yours, the same currency, exactly equal and opposite amounts, no more than four days apart, paired one to one. The same rules are written again in JavaScript for the demo ([`frontend/src/transfers.js`](frontend/src/transfers.js)) and a third time in Python as a check ([`tools/transfer_matching_reference.py`](tools/transfer_matching_reference.py), which solves each pairing with scipy's Hungarian solver). All three are held to the same cases in [`docs/transfers/`](docs/transfers), so they cannot drift apart.
 
+- **What a credit card costs** is worked out by [`CardCost.java`](backend/src/main/java/com/expensetracker/expensetracker/service/cards/CardCost.java), again in JavaScript for the demo ([`frontend/src/cardCost.js`](frontend/src/cardCost.js)), and a third time in Python from the definitions ([`tools/card_cost_reference.py`](tools/card_cost_reference.py)), which writes the answers in [`docs/card-cost/`](docs/card-cost) the other two are held to.
+
 ## Tech stack
 
 | Area | Technology |
@@ -202,9 +210,10 @@ flowchart LR
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                  # 430+ tests, in-memory database
+cd backend && ./mvnw test                  # 530+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 python3 tools/transfer_matching_reference.py docs/transfers/worked-example.json   # needs numpy and scipy
+python3 tools/card_cost_reference.py       # standard library only
 ```
 
 GitHub Actions runs both on every push and pull request, and runs the backend tests a second time on a real PostgreSQL built by the migrations. There it also starts the app on a database made by an early version and checks that it ends up the same as a new one, with its data kept.
