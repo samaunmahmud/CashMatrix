@@ -9,6 +9,7 @@ import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.CalendarEventRepository;
 import com.expensetracker.expensetracker.repository.DismissedSuggestionRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.service.cards.CardLine;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,6 +79,7 @@ public class SubscriptionDetectionService {
                 .filter(tx -> tx.getAmount().signum() > 0)            // money out only
                 .filter(tx -> !Boolean.TRUE.equals(tx.getPending()))  // pending ones may still change
                 .filter(tx -> merchantKey(tx.getName()) != null)
+                .filter(tx -> !isCostOfBorrowing(tx))
                 .collect(Collectors.groupingBy(tx -> merchantKey(tx.getName())));
 
         return byMerchant.entrySet().stream()
@@ -115,6 +117,12 @@ public class SubscriptionDetectionService {
             dismissed.setMerchantKey(valid);
             dismissedRepository.save(dismissed);
         }
+    }
+
+    /** Card interest comes every month for much the same amount, but there is nothing there to cancel. */
+    private static boolean isCostOfBorrowing(Transaction tx) {
+        return "credit".equalsIgnoreCase(tx.getBankAccount().getType())
+                && new CardLine(tx.getTransactionDate(), 1, tx.getName(), tx.getPlaidCategory(), false).isCost();
     }
 
     // ---- analysis ------------------------------------------------------------

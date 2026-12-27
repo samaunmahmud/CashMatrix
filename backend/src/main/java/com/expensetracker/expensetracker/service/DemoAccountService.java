@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -90,7 +91,8 @@ public class DemoAccountService {
             List<BankAccount> accounts = bankAccountRepository.findByUser(account);
             if (accounts.isEmpty()) {
                 accounts = createAccounts(account);
-                List<Transaction> added = fill(accounts, today.minusMonths(HISTORY_MONTHS).withDayOfMonth(1), today);
+                List<Transaction> added = fill(accounts, startOfHistory(today), today);
+                added.addAll(fillOldCard(account, accounts, today));
                 createBudgets(account);
                 createCalendar(account, today);
                 createGoals(account, today);
@@ -99,6 +101,7 @@ public class DemoAccountService {
                 lastAdded = added.size();
             } else {
                 List<Transaction> added = fill(accounts, today.minusDays(TOP_UP_DAYS), today);
+                added.addAll(fillOldCard(account, accounts, today));
                 moveCalendarOn(account, today);
                 priceChangeService.check(account, added, true);
                 lastAdded = added.size();
@@ -129,6 +132,53 @@ public class DemoAccountService {
                         "credit", "credit card", "1194", "412.86", "2587.14")));
     }
 
+    private static LocalDate startOfHistory(LocalDate today) {
+        return today.minusMonths(HISTORY_MONTHS).withDayOfMonth(1);
+    }
+
+    /**
+     * The second card and its history, which a demo account made before the card existed won't have.
+     * Its transactions carry ids of their own, so they can be added to days that are already filled.
+     */
+    private List<Transaction> fillOldCard(User user, List<BankAccount> accounts, LocalDate today) {
+        BankAccount current = find(accounts, DemoData.Account.CURRENT).orElse(null);
+        if (current == null) return List.of();
+        Optional<BankAccount> existing = find(accounts, DemoData.Account.OLD_CARD);
+        BankAccount oldCard = existing.orElseGet(() -> bankAccountRepository.save(
+                account(user, DemoData.Account.OLD_CARD, "Harbour Card", "Harbour Classic Credit Card",
+                        "credit", "credit card", "6052", "2340.00", "660.00")));
+        LocalDate from = existing.isPresent() ? today.minusDays(TOP_UP_DAYS) : startOfHistory(today);
+        Set<String> already = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(
+                        List.of(current, oldCard), from, today).stream()
+                .map(Transaction::getPlaidTransactionId)
+                .collect(Collectors.toSet());
+        List<Transaction> added = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(today); date = date.plusDays(1)) {
+            String id = "demo-old-card-" + date;
+            if (already.contains(id)) continue;
+            // Never more than one a day, so the date alone is enough of an id.
+            for (DemoData.Entry entry : DemoData.oldCardOn(date)) {
+                added.add(transaction(entry.account() == DemoData.Account.CURRENT ? current : oldCard, id, entry, date));
+            }
+        }
+        return transactionRepository.saveAll(added);
+    }
+
+    private static Optional<BankAccount> find(List<BankAccount> accounts, DemoData.Account kind) {
+        return accounts.stream().filter(a -> plaidAccountId(kind).equals(a.getPlaidAccountId())).findFirst();
+    }
+
+    private static Transaction transaction(BankAccount account, String id, DemoData.Entry entry, LocalDate date) {
+        Transaction tx = new Transaction();
+        tx.setBankAccount(account);
+        tx.setPlaidTransactionId(id);
+        tx.setName(entry.name());
+        tx.setAmount(entry.amount());
+        tx.setPlaidCategory(entry.category());
+        tx.setTransactionDate(date);
+        return tx;
+    }
+
     private BankAccount account(User user, DemoData.Account which, String name, String officialName,
                                 String type, String subtype, String mask, String current, String available) {
         BankAccount account = new BankAccount();
@@ -156,10 +206,7 @@ public class DemoAccountService {
     private List<Transaction> fill(List<BankAccount> accounts, LocalDate from, LocalDate to) {
         Map<DemoData.Account, BankAccount> byKind = new EnumMap<>(DemoData.Account.class);
         for (DemoData.Account kind : DemoData.Account.values()) {
-            accounts.stream()
-                    .filter(a -> plaidAccountId(kind).equals(a.getPlaidAccountId()))
-                    .findFirst()
-                    .ifPresent(a -> byKind.put(kind, a));
+            find(accounts, kind).ifPresent(a -> byKind.put(kind, a));
         }
         Set<LocalDate> filled = transactionRepository.findByBankAccountInAndTransactionDateBetweenAndWithdrawnAtIsNull(accounts, from, to).stream()
                 .map(Transaction::getTransactionDate)
@@ -172,14 +219,7 @@ public class DemoAccountService {
             for (DemoData.Entry entry : DemoData.on(date)) {
                 BankAccount account = byKind.get(entry.account());
                 if (account == null) continue;
-                Transaction tx = new Transaction();
-                tx.setBankAccount(account);
-                tx.setPlaidTransactionId("demo-" + date + "-" + index++);
-                tx.setName(entry.name());
-                tx.setAmount(entry.amount());
-                tx.setPlaidCategory(entry.category());
-                tx.setTransactionDate(date);
-                added.add(tx);
+                added.add(transaction(account, "demo-" + date + "-" + index++, entry, date));
             }
         }
         return transactionRepository.saveAll(added);

@@ -1,9 +1,13 @@
 package com.expensetracker.expensetracker;
 
+import com.expensetracker.expensetracker.model.BankAccount;
+import com.expensetracker.expensetracker.model.Transaction;
 import com.expensetracker.expensetracker.model.User;
 import com.expensetracker.expensetracker.repository.BankAccountRepository;
 import com.expensetracker.expensetracker.repository.TransactionRepository;
+import com.expensetracker.expensetracker.repository.TransferLinkRepository;
 import com.expensetracker.expensetracker.repository.UserRepository;
+import com.expensetracker.expensetracker.service.DemoAccountService;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,14 +16,19 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,6 +46,8 @@ class DemoAccountTest {
     @Autowired UserRepository userRepository;
     @Autowired BankAccountRepository bankAccountRepository;
     @Autowired TransactionRepository transactionRepository;
+    @Autowired TransferLinkRepository linkRepository;
+    @Autowired DemoAccountService demoAccountService;
 
     String token;
 
@@ -55,7 +66,7 @@ class DemoAccountTest {
     void theDemoComesWithAccountsHistoryBudgetsGoalsAndACalendar() throws Exception {
         mvc.perform(get("/api/accounts").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[*].type", hasItem("credit")))
                 .andExpect(jsonPath("$[0].currency").value("GBP"));
         mvc.perform(get("/api/transactions").header("Authorization", "Bearer " + token))
@@ -98,6 +109,41 @@ class DemoAccountTest {
     }
 
     @Test
+    void theDemoHasACardWhosePaymentsMostlyGoOnInterest() throws Exception {
+        mvc.perform(get("/api/cards/cost").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == 'Harbour Card')].verdict", hasItem("PERSISTENT")))
+                .andExpect(jsonPath("$[?(@.name == 'Rewards Credit Card')].verdict", hasItem("NO_COST")));
+        // Interest comes monthly like a subscription, but nobody can cancel it.
+        mvc.perform(get("/api/subscriptions/suggestions").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[*].name", not(hasItem(containsStringIgnoringCase("interest")))))
+                .andExpect(jsonPath("$[*].name", not(hasItem(containsStringIgnoringCase("fee")))));
+    }
+
+    /** The demo account on a server that ran before the second card was added. */
+    @Test
+    void anOlderDemoAccountIsGivenTheSecondCardAndItsHistory() throws Exception {
+        User user = userRepository.findByEmail(DEMO_EMAIL).orElseThrow();
+        List<BankAccount> accounts = bankAccountRepository.findByUser(user);
+        BankAccount oldCard = accounts.stream().filter(a -> a.getName().equals("Harbour Card")).findFirst().orElseThrow();
+        List<String> before = harbourIds(accounts);
+        linkRepository.deleteAll();
+        transactionRepository.deleteAll(transactionRepository.findByBankAccountInOrderByTransactionDateDesc(accounts).stream()
+                .filter(tx -> tx.getPlaidTransactionId().startsWith("demo-old-card-")).toList());
+        bankAccountRepository.delete(oldCard);
+        ReflectionTestUtils.setField((Object) AopTestUtils.getUltimateTargetObject(demoAccountService), "freshOn", null);
+
+        mvc.perform(post("/api/auth/demo")).andExpect(status().isOk());
+
+        assertThat(harbourIds(bankAccountRepository.findByUser(user))).isEqualTo(before).hasSizeGreaterThan(90);
+    }
+
+    private List<String> harbourIds(List<BankAccount> accounts) {
+        return transactionRepository.findByBankAccountInOrderByTransactionDateDesc(accounts).stream()
+                .map(Transaction::getPlaidTransactionId).filter(id -> id.startsWith("demo-old-card-")).sorted().toList();
+    }
+
+    @Test
     void openingTheDemoAgainReusesTheSameAccountAndData() throws Exception {
         User user = userRepository.findByEmail(DEMO_EMAIL).orElseThrow();
         long before = transactionRepository.findByBankAccountInOrderByTransactionDateDesc(bankAccountRepository.findByUser(user)).size();
@@ -106,7 +152,7 @@ class DemoAccountTest {
         mvc.perform(post("/api/transactions/sync").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        assertThat(bankAccountRepository.findByUser(user)).hasSize(3);
+        assertThat(bankAccountRepository.findByUser(user)).hasSize(4);
         assertThat(transactionRepository.findByBankAccountInOrderByTransactionDateDesc(bankAccountRepository.findByUser(user)))
                 .hasSize((int) before);
     }

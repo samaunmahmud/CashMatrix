@@ -7,6 +7,7 @@ import { daysBetween } from "../balanceAhead";
 const CURRENT = 1;
 const SAVINGS = 2;
 const CARD = 3;
+const OLD_CARD = 4;
 const HISTORY_MONTHS = 24;
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -58,6 +59,24 @@ const OWN_MONEY = {
 const UNLABELLED_MOVE = { 10: [[CURRENT, "FPS TO EASY SAVER 7730", 100, null]], 12: [[SAVINGS, "FPS FROM CURRENT 4821", -100, null]] };
 const OCCASIONAL_MONTHS = [3, 9];
 
+/**
+ * A second card that never goes down: £75 a month paid, and nearly all of it goes on interest and on
+ * the £27 still being spent on it. Kept level on purpose, so the balance the demo states is the one its
+ * own transactions walk back to. Interest is by the day, as a real card's is.
+ */
+function oldCardOn(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (day === 6) return [[OLD_CARD, "Specsavers Contact Lenses", 27, "Health & fitness"]];
+  if (day === 12) {
+    const daysSinceLast = new Date(year, month - 1, 0).getDate();
+    return [[OLD_CARD, "INTEREST CHARGED", Math.round(daysSinceLast * 158) / 100, "BANK_FEES_INTEREST_CHARGE"]];
+  }
+  if (day === 14 && month === 3) return [[OLD_CARD, "LATE PAYMENT FEE", 12, "BANK_FEES_LATE_FEES"]];
+  if (day === 18) return [[CURRENT, "Harbour Card payment", 75, "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"]];
+  if (day === 19) return [[OLD_CARD, "PAYMENT RECEIVED THANK YOU", -75, null]];
+  return [];
+}
+
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 // [days, chance, account, shops, least, most, category]
@@ -95,10 +114,11 @@ function entriesOn(iso) {
     const amount = Math.round((least + howMuch * (most - least)) * 100) / 100;
     entries.push([account, shops[Math.floor(which * shops.length)], amount, category]);
   }
+  entries.push(...oldCardOn(iso));
   return entries;
 }
 
-const DISPLAY = { "NETFLIX.COM": "Netflix", "APPLE.COM/BILL": "Apple", "Amazon.co.uk": "Amazon" };
+const DISPLAY = { "NETFLIX.COM": "Netflix", "APPLE.COM/BILL": "Apple", "Amazon.co.uk": "Amazon", "INTEREST CHARGED": "Interest charged", "LATE PAYMENT FEE": "Late payment fee" };
 const displayName = (raw) => DISPLAY[raw] ?? raw.replace(/ Ltd\b/, "");
 const retailerName = (raw) => displayName(raw).replace(/ (Superstore|Express|Local)$/, "");
 
@@ -201,6 +221,7 @@ export function buildAccount(today) {
       account(CURRENT, "Current Account", "Classic Current Account", "depository", "checking", "4821", 684.2, 684.2),
       account(SAVINGS, "Easy Saver", "Easy Access Saver", "depository", "savings", "7730", 6250, 6250),
       account(CARD, "Rewards Credit Card", "Rewards Credit Card", "credit", "credit card", "1194", 412.86, 2587.14),
+      account(OLD_CARD, "Harbour Card", "Harbour Classic Credit Card", "credit", "credit card", "6052", 2340, 660),
     ],
     transactions,
     events: [
@@ -248,4 +269,4 @@ export const lastDayOf = (month) => {
   return toISO(new Date(year, m, 0));
 };
 
-export { CARD, CURRENT, SAVINGS };
+export { CARD, CURRENT, OLD_CARD, SAVINGS };

@@ -6,6 +6,8 @@
  */
 const NAMED = {
   LOAN_PAYMENTS_CREDIT_CARD_PAYMENT: "Credit card payment",
+  BANK_FEES_INTEREST_CHARGE: "Interest charged",
+  BANK_FEES_LATE_FEES: "Late payment fees",
   TRANSFER_IN_SAVINGS: "Moved from savings",
   TRANSFER_OUT_SAVINGS: "Moved to savings",
 };
