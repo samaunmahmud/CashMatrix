@@ -41,3 +41,4 @@ export const ListIcon = icon(<><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6
 export const DownloadIcon = icon(<><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></>);
 export const MinusIcon = icon(<path d="M5 12h14" />);
 export const ChartIcon = icon(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />);
+export const ShieldIcon = icon(<><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.6-4.1-1.3-7-5.2-7-9.6V6z" /><path d="M12 8v4" /><path d="M12 15h.01" /></>);

@@ -4,6 +4,7 @@ import { daysBetween } from "../balanceAhead";
 import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
 import { buildAccount, CURRENT, datesOf, lastDayOf, payday } from "./data";
+import { assess, candidates as scamCandidates } from "../scamClaim";
 
 const PACE_MONTHS = 3;
 const DAYS_AHEAD = 35;
@@ -205,6 +206,7 @@ const GET = {
   "/goals": (demo) => goals(demo),
   "/notifications": (demo) => notifications(demo),
   "/notifications/unread-count": () => ({ count: 3 }),
+  "/scam-claim/candidates": (demo) => scamCandidates(demo.transactions, demo.today),
   "/subscriptions/suggestions": () => [],
   "/category-rules": () => [],
   "/passkeys": () => [],
@@ -215,8 +217,18 @@ const GET = {
 };
 
 /** @returns {{status: number, data: unknown}} what the API would answer */
-export function answer({ method = "get", url, params = {} }) {
+export function answer({ method = "get", url, params = {}, data }) {
   if (method === "get" && GET[url]) return { status: 200, data: GET[url](current(), params) };
   if (method === "post" && url === "/transactions/sync") return { status: 200, data: null };
+  // The claim check reads nothing and changes nothing, so the demo may run it too. The
+  // rules live in scamClaim.js and are the same ones the API applies.
+  if (method === "post" && url === "/scam-claim/check") {
+    try {
+      const facts = typeof data === "string" ? JSON.parse(data) : (data ?? {});
+      return { status: 200, data: assess({ ...facts, claimedOn: current().today }) };
+    } catch {
+      return { status: 400, data: { error: "That check is missing something." } };
+    }
+  }
   return { status: 403, data: { demo: true, error: "The demo account can't be changed" } };
 }

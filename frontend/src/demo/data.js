@@ -32,6 +32,9 @@ const MONTHLY = {
   1: [[CURRENT, "Hartley Lettings Rent", 950, "Rent"], [SAVINGS, "Interest", -13.42, "Interest"]],
   2: [[CURRENT, "PureGym Ltd", 24.99, "Health & fitness"]],
   3: [[CURRENT, "Camden Council Tax", 142, "Bills"]],
+  // Ordinary money sent to a person, so the claim check has something real to list.
+  // Nothing here is a scam: most transfers never are.
+  4: [[CURRENT, "FASTER PAYMENT TO R OKONKWO", 475, "Transfer"]],
   5: [[CURRENT, "Octopus Energy", 82, "Bills"]],
   8: [[CARD, "NETFLIX.COM", 10.99, "Entertainment"]],
   10: [[CARD, "APPLE.COM/BILL", 2.99, "Entertainment"]],
@@ -40,6 +43,7 @@ const MONTHLY = {
   18: [[CURRENT, "giffgaff", 12, "Bills"]],
   20: [[CURRENT, "Thames Water", 38.5, "Bills"]],
   22: [[CARD, "Disney Plus", 4.99, "Entertainment"]],
+  24: [[CURRENT, "J PATEL", 60, "Uncategorised"]],
 };
 
 const WEEKDAYS = [1, 2, 3, 4, 5];

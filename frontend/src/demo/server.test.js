@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addDays, addMonths, parseISO } from "../dates";
+import { addDays, addMonths, parseISO, todayISO } from "../dates";
 import { payday } from "./data";
 import { answer } from "./server";
 
@@ -57,4 +57,49 @@ it("pays wages on a weekday", () => {
 it("refuses changes, as the API's demo does", () => {
   expect(answer({ method: "post", url: "/goals" })).toMatchObject({ status: 403, data: { demo: true } });
   expect(answer({ method: "delete", url: "/budgets/1" }).status).toBe(403);
+});
+
+describe("the scam claim check in the demo", () => {
+  it("lists transfers to review, soonest deadline first", () => {
+    const list = answer({ method: "get", url: "/scam-claim/candidates" }).data;
+    expect(list.length).toBeGreaterThan(0);
+    for (let i = 1; i < list.length; i += 1) {
+      expect(list[i].daysLeftToClaim).toBeGreaterThanOrEqual(list[i - 1].daysLeftToClaim);
+    }
+    expect(list[0].reason).toBeTruthy();
+    expect(list[0].amount).toBeGreaterThan(0);
+  });
+
+  it("runs a check without the demo refusing it", () => {
+    const { status, data } = answer({
+      method: "post",
+      url: "/scam-claim/check",
+      data: JSON.stringify({
+        paymentDates: [todayISO()],
+        amount: 4200,
+        rail: "UK_BANK_TRANSFER",
+        claimant: "INDIVIDUAL",
+        nature: "SCAM",
+        destination: "SOMEONE_ELSE",
+        vulnerable: false,
+        sendingFirmCovered: true,
+      }),
+    });
+    expect(status).toBe(200);
+    expect(data.covered).toBe(true);
+    expect(data.maximumPayout).toBe(4100);
+  });
+
+  it("turns away a check it cannot read rather than pretending", () => {
+    const { status } = answer({
+      method: "post",
+      url: "/scam-claim/check",
+      data: JSON.stringify({ amount: 10 }),
+    });
+    expect(status).toBe(400);
+  });
+
+  it("still refuses anything that would change the demo", () => {
+    expect(answer({ method: "post", url: "/goals" }).status).toBe(403);
+  });
 });

@@ -63,6 +63,9 @@ final class DemoData {
             }
             case 2 -> entries.add(new Entry(Account.CURRENT, "PureGym Ltd", money("24.99"), "Health & fitness"));
             case 3 -> entries.add(new Entry(Account.CURRENT, "Camden Council Tax", money("142.00"), "Bills"));
+            // Ordinary money sent to a person, so the claim check has something real to
+            // list. Nothing here is a scam: most transfers never are.
+            case 4 -> entries.add(new Entry(Account.CURRENT, "FASTER PAYMENT TO R OKONKWO", money("475.00"), "Transfer"));
             case 5 -> entries.add(new Entry(Account.CURRENT, "Octopus Energy", money(winter ? "91.00" : "82.00"), "Bills"));
             case 8 -> entries.add(new Entry(Account.CARD, "NETFLIX.COM", money("10.99"), "Entertainment"));
             case 10 -> entries.add(new Entry(Account.CARD, "APPLE.COM/BILL", money("2.99"), "Entertainment"));
@@ -70,6 +73,7 @@ final class DemoData {
             case 15 -> entries.add(new Entry(Account.CARD, "Spotify AB", money(date.isBefore(SPOTIFY_PRICE_RISE) ? "11.99" : "12.99"), "Entertainment"));
             case 18 -> entries.add(new Entry(Account.CURRENT, "giffgaff", money("12.00"), "Bills"));
             case 20 -> entries.add(new Entry(Account.CURRENT, "Thames Water", money("38.50"), "Bills"));
+            case 24 -> entries.add(new Entry(Account.CURRENT, "J PATEL", money("60.00"), "Uncategorised"));
             case 22 -> entries.add(new Entry(Account.CARD, "Disney Plus", money("4.99"), "Entertainment"));
             default -> { }
         }
