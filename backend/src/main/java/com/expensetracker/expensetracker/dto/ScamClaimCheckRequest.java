@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,7 +25,9 @@ import java.util.List;
 public record ScamClaimCheckRequest(
         @NotEmpty(message = "Tell us when the money went out.")
         @Size(max = 50, message = "That is more payments than this check handles.")
-        List<@NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate> paymentDates,
+        // Jackson reads "2026-03-10" into a LocalDate on its own; @DateTimeFormat is for
+        // query and form parameters, and is not allowed on a type argument.
+        List<@NotNull LocalDate> paymentDates,
 
         @NotNull(message = "Tell us how much was sent.")
         @DecimalMin(value = "0.01", message = "The amount has to be more than nothing.")
