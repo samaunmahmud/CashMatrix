@@ -196,6 +196,13 @@ export const cancellationApi = {
   forget: (id) => api.delete(`/cancellations/${id}`),
 };
 
+/** What each credit card costs to have, and where its payments really go. */
+export const cardApi = {
+  costs: () => api.get("/cards/cost"),
+  /** `known` is whatever the user copied off a statement: { rate, percent, minimum, payment }. */
+  cost: (accountId, known = {}) => api.get(`/cards/${accountId}/cost`, { params: known }),
+};
+
 export const insightsApi = {
   get: (months = 6) => api.get("/insights", { params: { months } }),
   balance: () => api.get("/insights/balance"),

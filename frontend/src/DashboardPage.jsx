@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { usePlaidLink } from "react-plaid-link";
 import { Link } from "react-router-dom";
-import { accountApi, budgetApi, calendarApi, connectionApi, goalApi, cancellationApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
+import { accountApi, budgetApi, calendarApi, cardApi, connectionApi, goalApi, cancellationApi, insightsApi, notifyDemoBlocked, plaidApi, subscriptionApi, transactionApi } from "./api";
 import { categoryOf, knownCategories } from "./categories";
 import { useAuth } from "./AuthContext";
 import { useNotifications } from "./NotificationsContext";
@@ -10,6 +10,7 @@ import StatementImport from "./components/StatementImport";
 import BalanceAhead from "./components/BalanceAhead";
 import GapBeforePayday from "./components/GapBeforePayday";
 import StillCharging from "./components/StillCharging";
+import CardCostNotice from "./components/CardCostNotice";
 import BudgetsGlance from "./components/BudgetsGlance";
 import CancelInTime from "./components/CancelInTime";
 import EventDialog from "./components/EventDialog";
@@ -46,6 +47,7 @@ export default function DashboardPage() {
   const [balanceAhead, setBalanceAhead] = useState(undefined); // undefined while loading, null when there is none
   const [trough, setTrough] = useState(null);
   const [cancellations, setCancellations] = useState([]);
+  const [cardCosts, setCardCosts] = useState([]);
   const [budgets, setBudgets] = useState(null);
   const [goals, setGoals] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -94,6 +96,9 @@ export default function DashboardPage() {
     cancellationApi.list()
       .then((res) => active && setCancellations(res.data || []))
       .catch(() => active && setCancellations([]));
+    cardApi.costs()
+      .then((res) => active && setCardCosts(res.data || []))
+      .catch(() => active && setCardCosts([]));
     budgetApi.overview()
       .then((res) => active && setBudgets(res.data))
       .catch(() => {});
@@ -288,6 +293,8 @@ export default function DashboardPage() {
 
       {/* Cancelling is the easy half. This is whether it worked. */}
       <StillCharging cancellations={cancellations} currency={currency} />
+
+      <CardCostNotice cards={cardCosts} />
 
       <section className="accounts" aria-labelledby="accounts-title">
         <div className="section-head">

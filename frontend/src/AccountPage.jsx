@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { accountApi, transactionApi } from "./api";
 import { AccountSummary } from "./components/AccountCard";
+import CardCost from "./components/CardCost";
 import BalanceCheckNotice from "./components/BalanceCheckNotice";
 import { ChevronLeftIcon, SearchIcon } from "./components/Icons";
 import { TransactionRows } from "./components/TransactionList";
@@ -100,6 +101,7 @@ export default function AccountPage() {
           <h1 className="sr-only">{account.name}</h1>
           <div className="account-hero"><AccountSummary account={account} /></div>
           <BalanceCheckNotice check={balanceCheck} currency={account.currency} />
+          {account.type === "credit" && <CardCost key={account.id} accountId={account.id} />}
 
           <section className="card" aria-labelledby="statement-title">
             <div className="card-header">
