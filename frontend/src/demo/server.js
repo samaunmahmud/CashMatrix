@@ -1,6 +1,7 @@
 // Answers the app's requests from the example account, in the browser. The demo opens at once and
 // needs no server; the figures are worked out the way the API works them out.
 import { daysBetween } from "../balanceAhead";
+import { cardCost } from "../cardCost";
 import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
 import { excludedIds, matchTransfers } from "../transfers";
@@ -269,6 +270,35 @@ function cancellations(demo) {
   });
 }
 
+/** What each card costs to have, in the shape of the API's /cards answers. The sums are in cardCost.js. */
+function cardCosts(demo, { rate, percent = 1, minimum = 25, payment } = {}) {
+  const inPence = (pounds) => (pounds == null ? null : Math.round(pounds * 100));
+  const inPounds = (amount) => (amount == null ? null : amount / 100);
+  const yearly = (ppm) => Math.round(((1 + ppm / 1_000_000) ** 12 - 1) * 1000) / 10;
+  const outcome = ({ months, interest }) => ({ months, interest: inPounds(interest) });
+  const terms = {
+    ratePpm: rate == null ? null : Math.round(((1 + rate / 100) ** (1 / 12) - 1) * 1_000_000),
+    basisPoints: inPence(percent), floor: inPence(minimum), payment: inPence(payment),
+  };
+  const ownMoney = excludedIds(demo.transfers, demo.accounts.map((a) => a.id));
+  return demo.accounts.filter((a) => a.type === "credit").map((card) => {
+    const lines = demo.transactions.filter((tx) => tx.accountId === card.id && !tx.withdrawn && !tx.pending).map((tx) => ({
+      on: tx.transactionDate, pence: inPence(tx.amount), name: tx.name, category: tx.plaidCategory, ownTransfer: ownMoney.has(tx.id),
+    }));
+    const { plans, months, rate: charged, ...sums } = cardCost(lines, inPence(card.currentBalance), demo.today, terms);
+    return {
+      accountId: card.id, name: card.name, currency: "GBP", balance: card.currentBalance, until: demo.today,
+      verdict: sums.verdict, from: sums.from, monthsSeen: sums.monthsSeen,
+      paid: inPounds(sums.paid), credits: inPounds(sums.credits), interest: inPounds(sums.interest), fees: inPounds(sums.fees),
+      offTheDebt: inPounds(sums.paid - sums.interest - sums.fees), lowestBalance: inPounds(sums.lowestBalance),
+      months: months.map((m) => ({ ...m, paid: inPounds(m.paid), cost: inPounds(m.cost) })),
+      rate: charged && { ...charged, low: yearly(charged.low), high: yearly(charged.high) },
+      terms: { minimumPercent: percent, minimumAmount: minimum },
+      plans: plans.map((p) => ({ kind: p.kind, payment: inPounds(p.payment), low: outcome(p.low), high: outcome(p.high) })),
+    };
+  });
+}
+
 function insights(demo, count) {
   const { today, spendable: transactions } = demo;
   const month = today.slice(0, 7);
@@ -451,6 +481,7 @@ const GET = {
   "/insights/balance": (demo) => balance(demo),
   "/insights/trough": (demo) => trough(demo),
   "/cancellations": (demo) => cancellations(demo),
+  "/cards/cost": (demo) => cardCosts(demo),
   "/insights/summary": (demo, { month }) => summary(demo, month),
   "/budgets": (demo, { month }) => budgetOverview(demo, month),
   "/sharing/balances": (demo) => demo.balances,
@@ -472,6 +503,11 @@ const GET = {
 /** @returns {{status: number, data: unknown}} what the API would answer */
 export function answer({ method = "get", url, params = {} }) {
   if (method === "get" && GET[url]) return { status: 200, data: GET[url](current(), params) };
+  const card = method === "get" && url.match(/^\/cards\/(\d+)\/cost$/);
+  if (card) {
+    const report = cardCosts(current(), params).find((one) => one.accountId === Number(card[1]));
+    return report ? { status: 200, data: report } : { status: 404, data: { error: "No such credit card" } };
+  }
   if (method === "post" && url === "/transactions/sync") return { status: 200, data: null };
   return { status: 403, data: { demo: true, error: "The demo account can't be changed" } };
 }

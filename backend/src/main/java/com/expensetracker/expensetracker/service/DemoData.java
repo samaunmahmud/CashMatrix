@@ -18,7 +18,7 @@ import java.util.Random;
  */
 final class DemoData {
 
-    enum Account { CURRENT, SAVINGS, CARD }
+    enum Account { CURRENT, SAVINGS, CARD, OLD_CARD }
 
     record Entry(Account account, String name, BigDecimal amount, String category) {
     }
@@ -109,6 +109,28 @@ final class DemoData {
                 default -> { }
             }
         }
+    }
+
+    /**
+     * A second card that never goes down: £75 a month paid, and nearly all of it goes on interest and
+     * on the £27 still being spent on it. Kept level on purpose, so the balance the account states is
+     * the one its own transactions walk back to. Interest is by the day, as a real card's is.
+     *
+     * <p>Apart from {@link #on} because it came later: a demo account made before it can be given this
+     * card's history without touching the days it already has.
+     */
+    static List<Entry> oldCardOn(LocalDate date) {
+        return switch (date.getDayOfMonth()) {
+            case 6 -> List.of(new Entry(Account.OLD_CARD, "Specsavers Contact Lenses", money("27.00"), "Health & fitness"));
+            case 12 -> List.of(new Entry(Account.OLD_CARD, "INTEREST CHARGED",
+                    money("1.58").multiply(BigDecimal.valueOf(date.minusMonths(1).lengthOfMonth())), "BANK_FEES_INTEREST_CHARGE"));
+            case 14 -> date.getMonth() != Month.MARCH ? List.of()
+                    : List.of(new Entry(Account.OLD_CARD, "LATE PAYMENT FEE", money("12.00"), "BANK_FEES_LATE_FEES"));
+            case 18 -> List.of(new Entry(Account.CURRENT, "Harbour Card payment",
+                    money("75.00"), "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"));
+            case 19 -> List.of(new Entry(Account.OLD_CARD, "PAYMENT RECEIVED THANK YOU", money("-75.00"), null));
+            default -> List.of();
+        };
     }
 
     private static void everydaySpending(LocalDate date, Random random, List<Entry> entries) {

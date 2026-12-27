@@ -1,0 +1,54 @@
+/* What a credit card costs to have: on the card's page, and one line on the home page. */
+
+.card-cost { display: flex; flex-direction: column; gap: 12px; border-left: 4px solid var(--brand); }
+.card-cost-costly { border-left-color: var(--violet); }
+.card-cost-unsure { border-left-color: var(--line); }
+.card-cost p { margin: 0; line-height: 1.55; }
+.card-cost h2 { margin: 0; }
+.card-cost h3 { margin: 0; font-size: 0.9375rem; }
+.card-cost .muted { font-size: 0.8125rem; }
+.card-cost-split { font-size: 1.0625rem; font-weight: 600; }
+.card-cost-loading { min-height: 220px; border-radius: 16px; }
+.card-cost-error { color: var(--danger); font-weight: 500; }
+
+.card-cost-chart { margin: 8px 0 0; }
+.card-cost-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 0.875rem; }
+.card-cost-legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--muted); }
+.card-cost-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 3px; }
+.card-cost-debt { background: var(--brand-mid); }
+.card-cost-interest { background: var(--chart-4); }
+
+.card-cost-chart .card-cost-readout { margin: 8px 0; min-height: 2.6em; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-cost-columns { display: flex; height: 120px; border-bottom: 1px solid var(--line); }
+.card-cost-slot { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; cursor: pointer; }
+.card-cost-slot span { width: min(24px, 70%); }
+.card-cost-slot span:first-child { border-radius: 4px 4px 0 0; }
+.card-cost-slot-active { background: var(--tx-hover); }
+.card-cost-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.75rem; color: var(--muted); }
+.card-cost-chart details { margin-top: 8px; }
+.card-cost summary { font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+
+.card-cost-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.card-cost-table th, .card-cost-table td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.card-cost-table thead th { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+.card-cost-table tbody th { font-weight: 600; }
+.card-cost-yours { background: var(--brand-soft); box-shadow: -8px 0 0 var(--brand-soft); }
+.card-cost-plans { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+.card-cost-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.card-cost-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
+.card-cost-help { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--violet-soft); }
+.card-cost-limits ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 1.1rem; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+
+.card-cost-notice { margin-top: 1rem; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--line); border-left: 4px solid var(--violet); background: var(--surface); }
+.card-cost-notice p { margin: 0; line-height: 1.55; }
+
+/* Four columns don't fit a phone, so each plan becomes a block with its own labels. */
+@media (max-width: 560px) {
+  .card-cost-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card-cost-stack, .card-cost-stack tbody, .card-cost-stack tr, .card-cost-stack th, .card-cost-stack td { display: block; }
+  .card-cost-stack tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .card-cost-stack th, .card-cost-stack td { padding: 2px 0; border: 0; }
+  .card-cost-stack td { display: flex; justify-content: space-between; gap: 16px; text-align: right; }
+  .card-cost-stack td::before { content: attr(data-label); flex-shrink: 0; color: var(--muted); }
+}

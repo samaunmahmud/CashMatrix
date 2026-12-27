@@ -99,6 +99,17 @@ jobs:
       - run: python3 tools/transfer_matching_reference.py docs/transfers/worked-example.json
       - run: python3 tools/transfer_matching_reference.py docs/transfers/random-cases.json
 
+  card-reference:
+    name: Card costs agree with an independent calculation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Standard library only. The Java and the JavaScript are held to the same answers in their own suites.
+      - run: python3 tools/card_cost_reference.py
+
   demo-without-database:
     name: Docker image opens the demo without a database
     runs-on: ubuntu-latest
@@ -118,6 +129,6 @@ jobs:
           done
           [ "$code" = 200 ] || { docker logs api; exit 1; }
           token=$(jq -r .token demo.json)
-          test "$(curl -s -H "Authorization: Bearer $token" localhost:8080/api/accounts | jq length)" = 3
+          test "$(curl -s -H "Authorization: Bearer $token" localhost:8080/api/accounts | jq length)" = 4
           passkey=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/auth/passkey/start)
           test "$passkey" = 503
