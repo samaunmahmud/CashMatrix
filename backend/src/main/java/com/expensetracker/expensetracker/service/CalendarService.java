@@ -99,10 +99,17 @@ public class CalendarService {
     /**
      * Marks the current occurrence done. A one-off item is finished; a repeating
      * item moves on to its next occurrence.
+     *
+     * @param dueDate the occurrence that the user saw. If the item is no longer waiting on it, nothing
+     *                happens: it was a double press, or the date was changed at the same moment.
+     *                Null means whichever occurrence is waiting now.
      */
     @Transactional
-    public CalendarEventResponse complete(User user, Long id) {
+    public CalendarEventResponse complete(User user, Long id, LocalDate dueDate) {
         CalendarEvent event = find(user, id);
+        if (dueDate != null && !dueDate.equals(event.getNextDueDate())) {
+            return CalendarEventResponse.from(event);
+        }
         if (event.getRecurrence().isRecurring()) {
             event.setNextDueDate(event.getRecurrence().firstAfter(event.getStartDate(), event.getNextDueDate()));
         } else {

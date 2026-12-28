@@ -87,6 +87,18 @@ class CalendarApiTest {
     }
 
     @Test
+    void pressingTwiceFinishesOnlyTheOccurrenceThatWasShown() throws Exception {
+        long id = create(event("Rent", "PAYMENT", "2026-09-25", "MONTHLY", 3, "800.00")).get("id").asLong();
+        String september = "/api/calendar/events/" + id + "/complete?dueDate=2026-09-25";
+
+        postJson(september);
+        JsonNode after = postJson(september);
+
+        assertThat(after.get("nextDueDate").asText()).isEqualTo("2026-10-25");
+        assertThat(postJson("/api/calendar/events/" + id + "/complete?dueDate=2026-10-25").get("nextDueDate").asText()).isEqualTo("2026-11-25");
+    }
+
+    @Test
     void completingAOneOffItemFinishesIt() throws Exception {
         long id = create(event("Renew passport", "TASK", "2026-09-30", null, null, null)).get("id").asLong();
 
