@@ -1,3 +1,4 @@
 {
+  "git": { "deploymentEnabled": { "fix/mark-as-paid-and-edit": false } },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
