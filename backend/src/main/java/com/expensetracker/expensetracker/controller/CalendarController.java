@@ -56,8 +56,9 @@ public class CalendarController {
     @PostMapping("/events/{id}/complete")
     public CalendarEventResponse complete(
             @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueDate,
             @AuthenticationPrincipal UserPrincipal principal) {
-        return calendarService.complete(principal.getUser(), id);
+        return calendarService.complete(principal.getUser(), id, dueDate);
     }
 
     @DeleteMapping("/events/{id}")

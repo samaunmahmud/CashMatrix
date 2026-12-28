@@ -99,7 +99,8 @@ export const calendarApi = {
   events: () => api.get("/calendar/events"),
   create: (data) => api.post("/calendar/events", data),
   update: (id, data) => api.put(`/calendar/events/${id}`, data),
-  complete: (id) => api.post(`/calendar/events/${id}/complete`),
+  // The date says which occurrence is done, so a double press can't also finish the next one.
+  complete: (id, dueDate) => api.post(`/calendar/events/${id}/complete`, null, { params: { dueDate } }),
   remove: (id) => api.delete(`/calendar/events/${id}`),
 };
 

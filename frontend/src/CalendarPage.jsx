@@ -253,7 +253,7 @@ export default function CalendarPage() {
                             <button
                               type="button"
                               className="btn btn-sm"
-                              onClick={() => run(() => calendarApi.complete(entry.eventId))}
+                              onClick={() => run(() => calendarApi.complete(entry.eventId, entry.date))}
                             >
                               {entry.type === "TASK" ? "Mark as done" : "Mark as paid"}
                             </button>
