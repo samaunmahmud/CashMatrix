@@ -16,6 +16,7 @@ import SpendingDonut from "./components/SpendingDonut";
 import SubscriptionSuggestions from "./components/SubscriptionSuggestions";
 import TransactionList from "./components/TransactionList";
 import { addDays, shortDate, todayISO, updatedLabel } from "./dates";
+import { splitAccounts } from "./accounts";
 import { formatMoney } from "./format";
 import { retailerGroups } from "./retailers";
 import useTransactionEditing from "./hooks/useTransactionEditing";
@@ -155,16 +156,11 @@ export default function DashboardPage() {
   const totalSpent = categories.reduce((sum, [, amount]) => sum + amount, 0);
   const moneyIn = recent.reduce((sum, tx) => (tx.amount < 0 ? sum - tx.amount : sum), 0);
 
-  // What you have after paying off your cards. A total across accounts only makes sense
-  // when they are all in one currency.
-  const withBalance = (type) => (accounts ?? []).filter((a) => a.type === type && a.currentBalance != null);
-  const cash = withBalance("depository");
-  const cards = withBalance("credit");
-  const sum = (list) => list.reduce((total, a) => total + a.currentBalance, 0);
-  const oneCurrency = new Set([...cash, ...cards].map((a) => a.currency)).size === 1;
-  const cashTotal = sum(cash);
-  const owedOnCards = sum(cards);
-  const totalBalance = cash.length + cards.length > 0 && oneCurrency ? cashTotal - owedOnCards : null;
+  // Current accounts, savings and cards kept apart, because the forecast beside this counts only
+  // current accounts: see accounts.js, which is where the split is tested.
+  const { cards, cashTotal, savingsTotal, owedOnCards, oneCurrency, total: totalBalance } =
+    splitAccounts(accounts);
+
   const lastUpdated = (accounts ?? [])
     .map((a) => a.balanceUpdatedAt)
     .filter(Boolean)
@@ -204,8 +200,14 @@ export default function DashboardPage() {
           <dl className="ahead-totals">
             {totalBalance != null && (
               <div>
-                <dt>{cards.length > 0 ? "All accounts, less cards" : "All accounts"}</dt>
+                <dt>{cards.length > 0 ? "Current accounts, less cards" : "Current accounts"}</dt>
                 <dd>{formatMoney(totalBalance, currency)}</dd>
+              </div>
+            )}
+            {savingsTotal > 0 && oneCurrency && (
+              <div>
+                <dt>In savings</dt>
+                <dd>{formatMoney(savingsTotal, currency)}</dd>
               </div>
             )}
             <div>
@@ -225,13 +227,19 @@ export default function DashboardPage() {
           <div className="hero-main">
             {totalBalance != null ? (
               <>
-                <p className="hero-label">{cards.length > 0 ? "Your money after card balances" : "Total in your accounts"}</p>
+                <p className="hero-label">
+                  {cards.length > 0 ? "In your current accounts, after card balances" : "In your current accounts"}
+                </p>
                 <p className="hero-amount">{formatMoney(totalBalance, currency)}</p>
                 {cards.length > 0 && (
                   <p className="hero-breakdown">
-                    {formatMoney(cashTotal, currency)} in accounts, less {formatMoney(owedOnCards, currency)} owed on{" "}
-                    {cards.length === 1 ? "your card" : "your cards"}
+                    {formatMoney(cashTotal, currency)} in current accounts, less {formatMoney(owedOnCards, currency)} owed
+                    on {cards.length === 1 ? "your card" : "your cards"}
+                    {savingsTotal > 0 && `, and ${formatMoney(savingsTotal, currency)} in savings`}
                   </p>
+                )}
+                {cards.length === 0 && savingsTotal > 0 && (
+                  <p className="hero-breakdown">and {formatMoney(savingsTotal, currency)} in savings</p>
                 )}
               </>
             ) : connected ? (
