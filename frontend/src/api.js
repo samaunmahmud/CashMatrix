@@ -141,3 +141,8 @@ export const settingsApi = {
 };
 
 export default api;
+
+export const scamClaimApi = {
+  candidates: () => api.get("/scam-claim/candidates"),
+  check: (facts) => api.post("/scam-claim/check", facts),
+};

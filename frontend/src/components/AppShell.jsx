@@ -5,7 +5,7 @@ import { useAuth } from "../AuthContext";
 import { NotificationsProvider, useNotifications } from "../NotificationsContext";
 import TigerLogo from "./TigerLogo";
 import Toast from "./Toast";
-import { BellIcon, BudgetIcon, CalendarIcon, ChartIcon, GoalIcon, HomeIcon, ListIcon, SettingsIcon } from "./Icons";
+import { BellIcon, BudgetIcon, CalendarIcon, ChartIcon, GoalIcon, HomeIcon, ListIcon, SettingsIcon, ShieldIcon } from "./Icons";
 import "../styles/shell.css";
 
 // Grouped for the desktop sidebar. Smaller screens show the items in one row and leave out
@@ -25,6 +25,7 @@ const NAV = [
       { to: "/budgets", label: "Budgets", Icon: BudgetIcon },
       { to: "/goals", label: "Goals", Icon: GoalIcon },
       { to: "/calendar", label: "Calendar", Icon: CalendarIcon },
+      { to: "/scam-claim", label: "Scam claims", Icon: ShieldIcon, wide: true },
     ],
   },
   {

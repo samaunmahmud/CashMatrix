@@ -45,6 +45,7 @@
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
 - **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
 - **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
+- **Can you still claim it back?**: if a payment was a scam, says whether the UK reimbursement rules cover it and counts down the thirteen months you have to claim, with the £85,000 cap, the £100 excess and your bank's five- and thirty-five-working-day deadlines worked out for you
 - **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
 - **Budgets** per category, with warnings at 80% and when you go over
 - **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there

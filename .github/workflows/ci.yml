@@ -44,6 +44,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  scam-claim-reference:
+    name: Claim deadlines agree with an independent calculation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The reference derives bank holidays from the published rules with dateutil's
+      # Easter, counts working days with numpy's business-day offset checked against a
+      # day-by-day loop, and measures the thirteen months with relativedelta. The Java
+      # and the JavaScript are held to the answers it produces, in their own suites.
+      - run: pip install numpy python-dateutil
+      - run: python3 tools/app_scam_reference.py
+
   demo-without-database:
     name: Docker image opens the demo without a database
     runs-on: ubuntu-latest
