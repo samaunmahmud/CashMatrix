@@ -40,6 +40,35 @@ describe.each(["2026-12-22", "2027-01-01", "2028-02-29", "2027-03-31", "2027-05-
     for (const b of get("/budgets").budgets) expect(b.spent + b.remaining).toBeCloseTo(b.monthlyLimit, 2);
   });
 
+  it("explains why spending changed, and the two causes add up to the change", () => {
+    const changes = get("/insights/changes", {});
+    const month = today.slice(0, 7);
+    expect(changes.after).toBe(month);
+    expect(changes.before).toBe(addMonths(month, -1));
+    expect(changes.afterPartial).toBe(true);
+
+    for (const c of changes.categories) {
+      // The whole point: the split has to account for the change it is explaining.
+      expect(c.howOften + c.howMuch).toBeCloseTo(c.change, 2);
+      expect(c.change).toBeCloseTo(c.totalAfter - c.totalBefore, 2);
+      expect(["UNCHANGED", "STARTED", "STOPPED", "HOW_OFTEN", "HOW_MUCH", "BOTH"]).toContain(c.cause);
+      // And the totals have to come from the transactions the demo shows.
+      const spentOn = (m) => sum(
+        get("/transactions").filter((tx) => tx.amount > 0 && tx.plaidCategory === c.category && tx.transactionDate.startsWith(m)),
+        (tx) => tx.amount,
+      );
+      expect(c.totalAfter).toBeCloseTo(spentOn(changes.after), 2);
+      expect(c.totalBefore).toBeCloseTo(spentOn(changes.before), 2);
+    }
+    expect(sum(changes.categories, (c) => c.change)).toBeCloseTo(changes.change, 2);
+    expect(changes.howOften + changes.howMuch).toBeCloseTo(changes.change, 2);
+
+    // An earlier month can be asked for, and is then not the one in progress.
+    const august = get("/insights/changes", { month: addMonths(month, -1) });
+    expect(august.after).toBe(addMonths(month, -1));
+    expect(august.afterPartial).toBe(false);
+  });
+
   it("answers everything else the pages ask for", () => {
     for (const url of ["/accounts", "/calendar/events", "/goals", "/notifications", "/category-rules", "/passkeys", "/settings/notifications", "/subscriptions/suggestions"]) {
       expect(get(url)).toBeTruthy();

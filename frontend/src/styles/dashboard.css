@@ -311,3 +311,27 @@ a.donut-name:hover { color: var(--brand-ink); text-decoration: underline; }
 @media (max-width: 720px) {
   .trend-slot:last-child .trend-cap { left: auto; right: 0; transform: none; }
 }
+
+/* Why spending changed: two bars from a shared centre, one for how often, one for how much. */
+.change-summary { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.change-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.change-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.change-category { font-weight: 600; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.change-flag {
+  font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 2px 7px; border-radius: 999px; background: var(--warn-soft); color: var(--warn);
+}
+.change-amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.change-amount.up { color: var(--danger); }
+.change-amount.down { color: var(--brand-ink); }
+.change-bars { display: flex; gap: 2px; margin: 6px 0 4px; height: 8px; }
+.change-bar { display: block; height: 100%; border-radius: 4px; min-width: 2px; }
+.change-bar.how-often { background: var(--chart-1); }
+.change-bar.how-much { background: var(--chart-4); }
+.change-bar.down { opacity: 0.55; }
+.change-why { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.change-key { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 0; font-size: 0.78rem; color: var(--muted); }
+.change-key-item { display: inline-flex; align-items: center; gap: 6px; }
+.change-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.change-swatch.how-often { background: var(--chart-1); }
+.change-swatch.how-much { background: var(--chart-4); }

@@ -3,6 +3,7 @@
 import { daysBetween } from "../balanceAhead";
 import { addDays, addMonths, todayISO } from "../dates";
 import { formatMoney } from "../format";
+import { byBiggestMove, split, usualSwing } from "../spendingChange";
 import { buildAccount, CURRENT, datesOf, lastDayOf, payday } from "./data";
 
 const PACE_MONTHS = 3;
@@ -77,6 +78,58 @@ export function balance(demo) {
     safeUntil: pay, billsBefore, billCount: before.length, safeToSpend,
     safePerDay: Math.floor((Math.max(0, safeToSpend) / daysBetween(today, pay)) * 100) / 100,
     everydayPerDay: perDay,
+  };
+}
+
+/** Why spending changed between a month and the one before it, the way /api/insights/changes works it out. */
+function spendingChanges(demo, month) {
+  const { today, transactions } = demo;
+  const later = month || today.slice(0, 7);
+  const earlier = addMonths(later, -1);
+  const HISTORY_MONTHS = 6;
+
+  // Payments and totals per category per month, over the two months and the history behind them.
+  const byMonth = new Map(); // category -> Map(month -> { payments, total })
+  for (const tx of transactions.filter(isSpending)) {
+    const m = monthOf(tx);
+    if (m < addMonths(earlier, -HISTORY_MONTHS) || m > later) continue;
+    const forCategory = byMonth.get(tx.plaidCategory) ?? new Map();
+    const entry = forCategory.get(m) ?? { payments: 0, total: 0 };
+    forCategory.set(m, { payments: entry.payments + 1, total: pence(entry.total + tx.amount) });
+    byMonth.set(tx.plaidCategory, forCategory);
+  }
+
+  const months = (from, to) => {
+    const list = [];
+    for (let m = from; m <= to; m = addMonths(m, 1)) list.push(m);
+    return list;
+  };
+  const firstSynced = transactions[0].transactionDate;
+  // A month the history only partly covers would read as a fall the account never had, so it is left out.
+  const firstWhole = firstSynced.slice(8) === "01" ? firstSynced.slice(0, 7) : addMonths(firstSynced.slice(0, 7), 1);
+  const historyFrom = [firstWhole, addMonths(earlier, -HISTORY_MONTHS)].sort()[1];
+
+  const breakdowns = [];
+  for (const [category, forCategory] of byMonth) {
+    const at = (m) => forCategory.get(m) ?? { payments: 0, total: 0 };
+    const before = at(earlier);
+    const after = at(later);
+    if (before.payments === 0 && after.payments === 0) continue;
+    const earlierTotals = months(historyFrom, earlier).map((m) => at(m).total);
+    breakdowns.push(split(category, before, after, usualSwing(earlierTotals)));
+  }
+
+  const ordered = byBiggestMove(breakdowns);
+  const sum = (of) => total(ordered, of);
+  return {
+    before: earlier,
+    after: later,
+    afterPartial: later === today.slice(0, 7),
+    change: sum((b) => b.change),
+    howOften: sum((b) => b.howOften),
+    howMuch: sum((b) => b.howMuch),
+    categories: ordered.slice(0, 10),
+    historyStart: firstSynced.slice(0, 7),
   };
 }
 
@@ -200,6 +253,7 @@ const GET = {
   }),
   "/insights": (demo, { months = 6 }) => insights(demo, months),
   "/insights/balance": (demo) => balance(demo),
+  "/insights/changes": (demo, { month }) => spendingChanges(demo, month),
   "/insights/summary": (demo, { month }) => summary(demo, month),
   "/budgets": (demo, { month }) => budgetOverview(demo, month),
   "/goals": (demo) => goals(demo),

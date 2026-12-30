@@ -44,6 +44,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  spending-change-reference:
+    name: Spending breakdown against an independent reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The Java (ChangeBreakdown.java) and the browser demo (spendingChange.js) both assert the figures in
+      # docs/spending-change/expected.properties. This reworks them from the transactions in
+      # docs/spending-change/ straight from the published formulae, and works out both effects directly where
+      # the Java takes the second as the remainder of the first, so the two reach the same numbers by
+      # different routes. If either moves, this job says so. No dependencies beyond the standard library.
+      - run: python3 tools/spending_change_reference.py --check
+
   demo-without-database:
     name: Docker image opens the demo without a database
     runs-on: ubuntu-latest

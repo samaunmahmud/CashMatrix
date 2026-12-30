@@ -40,6 +40,7 @@
 
 - **Bank connections** through Plaid (UK banks by default), with up to two years of history on the first import and a background sync every four hours
 - **A clear picture of your money**: balance after card debt, spending by category or retailer, and month-by-month trends compared with last month
+- **Why it changed, not just that it did**: when a category moves, it says how much of the move was paying more often and how much was each payment costing more — so a transport bill that fell because you took half as many journeys, each half as much again dearer, reads as what it is. Changes are only flagged when they are bigger than that category's own usual monthly wobble ([how it works](docs/spending-change.md))
 - **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
 - **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending, built in the browser
 - **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
@@ -188,7 +189,9 @@ cd backend && ./mvnw test                  # 140+ tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
-GitHub Actions runs both on every push and pull request.
+GitHub Actions runs both on every push and pull request, along with an independent Python check on the
+spending breakdown ([`tools/spending_change_reference.py`](tools/spending_change_reference.py)), which reworks
+the figures in `docs/spending-change/` from the published formulae so the Java is not grading its own homework.
 
 ## Deploying
 
