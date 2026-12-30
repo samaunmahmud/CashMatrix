@@ -36,66 +36,38 @@
 
 ---
 
-## Highlights
+## What it does
 
-- **Bank connections** through Plaid (UK banks by default), with up to two years of history on the first import and a background sync every four hours
-- **A clear picture of your money**: balance after card debt, spending by category or retailer, and month-by-month trends compared with last month
-- **Subscriptions found for you**: weekly, monthly and yearly charges are spotted in your transactions and added to your calendar in one tap
-- **Try it without signing up**: a "Try the demo" button opens a read-only example account with two years of made-up UK spending, built in the browser
-- **Where the month is heading**: a forecast of this month's spending from what's gone out, the bills still to come and your usual everyday pace
-- **Safe to spend until payday**: spots your payday from past wages, takes off the bills due before it, and draws the next five weeks as tiger stripes, one a day, as tall as your balance
-- **Can I afford it?**: type a price and every stripe after it drops. It says yes, tells you the day to wait for, or gives the most that would fit
-- **Price change alerts** when a bill or subscription on your calendar is charged at a new price, which then goes on the calendar
-- **Budgets** per category, with warnings at 80% and when you go over
-- **Savings goals** with a progress ring, a "save this much a month" plan when you set a date, and a message when you get there
-- **Regular saving**: £50 every week or month on your calendar, with the date you'll reach the goal; recorded for you if you have a standing order, or a nudge on the day if not
-- **Monthly summary**: "Your September" with spending against the month before, where it went, biggest purchases, budgets kept and money saved, sent early each month
-- **Every transaction in one place**: search and filter across all accounts, re-file a transaction under your own category, add a note, and export to CSV for a spreadsheet
-- **Category rules**: "always file Tesco under Groceries" re-files past transactions from that retailer and new ones as they sync
-- **Payment calendar** for bills, subscriptions and tasks, with repeats and a reminder before each one
-- **Alerts** in the app, by email and as push notifications on your phone, including money in and out
-- **Passkey login** with fingerprint or face (WebAuthn)
-- **Works on phones**: responsive layout with a bottom navigation bar, installable to the Home Screen
-- **Dark mode** that follows your device, or pick light or dark in Settings
+- **Links your bank** through Plaid (UK by default): two years of history on the first import, then a sync every four hours. The demo needs no bank at all.
+- **Shows where the money goes**: balance after card debt, spending by category or retailer, month-by-month trends, and a monthly summary that links back to the transactions behind every figure.
+- **Says what's safe to spend.** It finds your payday from past wages, subtracts the bills due before it, and draws the next five weeks as one stripe a day. Type a price into *Can I afford it?* and every stripe after it drops — so the answer is yes, or the day to wait for, or the most that would fit.
+- **Finds your subscriptions** in your own transactions, puts them on the calendar in one tap, and tells you when one is charged at a new price.
+- **Budgets and savings goals**: limits per category that warn at 80%, and goals with a monthly plan, a progress ring and a date you'll reach them.
+- **Remembers the dates**: a calendar of bills, subscriptions and tasks with repeats, and reminders in the app, by email and by push.
+- **Files things your way**: search and filter every account, re-file a transaction, write a rule ("always file Tesco under Groceries") that also fixes the past, export to CSV.
+- **Built for a phone**: responsive with a bottom bar, installable to the Home Screen, passkey sign-in, and dark mode that follows your device.
 
 ## Screenshots
 
 ### Can I afford it?
+
 £800 today would leave too little for the train tickets and everyday spending, so the answer is to wait for payday. The faded stripes are the balance without it.
 
 <img src="docs/screenshots/can-i-afford-it.png" alt="Typing £800 lowers every stripe after payday, with the answer: wait until Monday 28 December" width="900">
 
-### Accounts and statements
-Every account has a searchable statement grouped by day, with money in / money out filters and pending labels.
+<details>
+<summary><strong>The rest of the app</strong> — home, statements, calendar, budgets, goals, summary, alerts, phone</summary>
 
-<img src="docs/screenshots/desktop-account.png" alt="Account statement grouped by day with search and filters" width="900">
+<br>
 
-### Calendar
-Payments, subscriptions and tasks on a month view, with what's coming up in the next 30 days.
+| | |
+|---|---|
+| **Accounts** — a searchable statement grouped by day, with money in / out filters and pending labels<br><img src="docs/screenshots/desktop-account.png" alt="Account statement grouped by day with search and filters" width="440"> | **Sign in** — password, passkey, or straight into the demo<br><img src="docs/screenshots/desktop-login.png" alt="Login screen with password, passkey and demo options" width="440"> |
+| **Calendar** — payments, subscriptions and tasks, with the next 30 days alongside<br><img src="docs/screenshots/desktop-calendar.png" alt="Month calendar with subscriptions, payments and tasks" width="440"> | **Budgets** — amber near the limit, red over it, plus a daily allowance for the rest of the month<br><img src="docs/screenshots/desktop-budgets.png" alt="Budgets with progress bars showing on track, nearly used and over budget" width="440"> |
+| **Goals** — a progress ring, a "save this much a month" plan, and when you'll get there<br><img src="docs/screenshots/desktop-goals.png" alt="Savings goals with progress rings and a standing order" width="440"> | **Monthly summary** — the month against the one before, with links into the transactions<br><img src="docs/screenshots/desktop-summary.png" alt="Monthly summary showing spending, change from the month before, categories, biggest purchases and budgets" width="440"> |
+| **Alerts** — budget warnings, reminders, price changes, money in and out<br><img src="docs/screenshots/desktop-alerts.png" alt="Alerts list with budget warnings, payment reminders and a price rise" width="440"> | |
 
-<img src="docs/screenshots/desktop-calendar.png" alt="Month calendar with subscriptions, payments and tasks" width="900">
-
-### Budgets
-Monthly limits per category that turn amber near the limit and red when you go over, plus a daily allowance for the rest of the month.
-
-<img src="docs/screenshots/desktop-budgets.png" alt="Budgets with progress bars showing on track, nearly used and over budget" width="900">
-
-### Savings goals
-Put money aside for something and watch it fill up. With a target date, each goal says how much to save a month; with a regular saving, it says when you'll get there.
-
-<img src="docs/screenshots/desktop-goals.png" alt="Savings goals with progress rings and a standing order" width="900">
-
-### Monthly summary
-A look back at each month, with links into the transactions behind every figure.
-
-<img src="docs/screenshots/desktop-summary.png" alt="Monthly summary showing spending, change from the month before, categories, biggest purchases and budgets" width="900">
-
-### Alerts
-Budget warnings, payment reminders, price changes and money in / out, with an unread count on the bell.
-
-<img src="docs/screenshots/desktop-alerts.png" alt="Alerts list with budget warnings, payment reminders and a price rise" width="900">
-
-### On your phone
+**On a phone**
 
 <table>
   <tr>
@@ -106,8 +78,7 @@ Budget warnings, payment reminders, price changes and money in / out, with an un
   </tr>
 </table>
 
-### Sign in
-<img src="docs/screenshots/desktop-login.png" alt="Login screen with password, passkey and demo options" width="900">
+</details>
 
 <sub>All screenshots use the made-up demo account.</sub>
 
@@ -162,7 +133,7 @@ flowchart LR
      postgres:16-alpine
    ```
 
-2. **Backend.** Copy `backend/src/main/resources/application-example.properties` to `application.properties`, fill in your database and Plaid sandbox keys, then:
+2. **Backend.** Copy `backend/src/main/resources/application-example.properties` to `application.properties` and fill in the marked values. `jwt.secret` has to be a real one — generate it with `openssl rand -base64 48`. The application refuses to start while it is still the placeholder, rather than starting and then failing on your first sign-up. Then:
 
    ```bash
    cd backend
@@ -184,7 +155,7 @@ flowchart LR
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                  # 140+ tests, in-memory database
+cd backend && ./mvnw test                  # ~190 tests, in-memory database
 cd frontend && npm run lint && npm test    # ESLint and Vitest unit tests
 ```
 
