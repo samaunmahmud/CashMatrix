@@ -119,12 +119,14 @@ export default function MonthlyTrend({ insights, currency }) {
             type="button"
             className={i === shown ? "trend-label trend-label-active" : "trend-label"}
             aria-pressed={i === shown}
-            aria-label={monthLabel(m.month)}
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             onClick={() => setActive(i)}
           >
             {monthLabel(m.month, true)}
+            {/* The short name is what you see and what you'd say out loud, so it has to be
+                part of the accessible name (WCAG 2.5.3). The full month follows it. */}
+            <span className="sr-only">{monthLabel(m.month)}</span>
           </button>
         ))}
       </div>
