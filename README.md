@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-home.png" alt="CashMatrix home screen with balances, accounts, monthly spending and upcoming payments" width="900">
+  <img src="docs/screenshots/hero.png" alt="CashMatrix on a desktop and a phone: the home screen showing what is safe to spend before payday, with the next five weeks drawn as one stripe a day" width="900">
 </p>
 
 ---
