@@ -44,6 +44,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  accessibility:
+    name: Every page passes WCAG 2.1 AA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # axe can only judge colour contrast once a page has been laid out and painted, so
+      # this runs in a real browser. A jsdom test reported this app as clean while six
+      # elements on it failed contrast.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run a11y
+
   demo-without-database:
     name: Docker image opens the demo without a database
     runs-on: ubuntu-latest

@@ -32,7 +32,8 @@ function RowContent({ tx, currency, showAccount }) {
         {tx.note && <span className="tx-note">{tx.note}</span>}
       </div>
       <span className={`tx-amount${tx.amount < 0 ? " tx-in" : ""}`}>
-        {tx.amount < 0 ? "+" : "−"}
+        <span aria-hidden="true">{tx.amount < 0 ? "+" : "−"}</span>
+        <span className="sr-only">{tx.amount < 0 ? "money in " : "money out "}</span>
         {formatMoney(Math.abs(tx.amount), currency)}
       </span>
     </>
@@ -56,9 +57,12 @@ export function TransactionRows({ transactions, currency, onSelect, showAccount 
                   type="button"
                   className="tx-button"
                   onClick={() => onSelect(tx)}
-                  aria-label={`${tx.merchant || tx.name}, ${tx.amount < 0 ? "money in" : "money out"} ${formatMoney(Math.abs(tx.amount), currency)}, ${categoryOf(tx)}. Edit`}
                 >
+                  {/* No aria-label: it would replace the row's visible text with a
+                      differently worded name, so speaking what you can see would not
+                      match it (WCAG 2.5.3). The row's own text is the name. */}
                   <RowContent tx={tx} currency={currency} showAccount={showAccount} />
+                  <span className="sr-only">Edit</span>
                 </button>
               </li>
             ) : (

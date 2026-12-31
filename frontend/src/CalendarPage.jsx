@@ -160,9 +160,15 @@ export default function CalendarPage() {
                   onClick={() => goToDate(iso)}
                   aria-pressed={iso === selected}
                   aria-current={iso === today ? "date" : undefined}
-                  aria-label={`${longDate(iso)}${count ? `, ${count} ${count === 1 ? "item" : "items"}` : ""}`}
                 >
+                  {/* The chips below are visible text, so an aria-label naming only the
+                      date would leave them out of the accessible name (WCAG 2.5.3).
+                      The full date rides along instead. */}
                   <span className="day-num">{parseISO(iso).getDate()}</span>
+                  <span className="sr-only">
+                    {longDate(iso)}
+                    {count ? `, ${count} ${count === 1 ? "item" : "items"}` : ""}
+                  </span>
                   <span className="day-chips">
                     {dayEntries.slice(0, MAX_CHIPS).map((entry) => (
                       <span

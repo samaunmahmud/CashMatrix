@@ -31,8 +31,12 @@ function describe(account) {
 /** A tappable account card that opens the account's own page, as in a banking app. */
 export default function AccountCard({ account }) {
   return (
-    <Link to={`/accounts/${account.id}`} className="account-link" aria-label={`${account.name}, ${describe(account).label}. View transactions`}>
+    // No aria-label: it would replace the card's visible text with a shorter name that
+    // leaves out the balance, so what you see would not be what a screen reader or a
+    // speech-input user gets (WCAG 2.5.3).
+    <Link to={`/accounts/${account.id}`} className="account-link">
       <AccountSummary account={account} />
+      <span className="sr-only">View transactions</span>
     </Link>
   );
 }
